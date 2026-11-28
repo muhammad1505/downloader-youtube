@@ -1,5 +1,13 @@
 [
   {
+    "versionCode": 101,
+    "versionName": "1.1.86",
+    "highlights": [
+      "Pemeriksaan rilis kini mencocokkan tag, versi aplikasi, catatan rilis, dan ringkasan README sebelum APK dibangun, sehingga APK tidak bisa tertukar versi.",
+      "Tidak ada perubahan pada unduhan, pemutaran, koleksi, atau pengaturan; pembaruan ini hanya memperkuat konsistensi paket rilis yang diunduh."
+    ]
+  },
+  {
     "versionCode": 100,
     "versionName": "1.1.85",
     "highlights": [
