@@ -23,6 +23,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      # Gagal cepat bila versi, changelog teratas, atau paragraf rilis README
+      # tidak cocok, sebelum SDK dan build Gradle dijalankan.
+      - name: Verify release metadata
+        run: python3 scripts/verify_release_tag.py --version-only
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

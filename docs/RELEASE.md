@@ -42,6 +42,13 @@ CI dipisah menjadi dua workflow agar pekerjaan tidak berulang:
 
 Tag rilis harus dibuat dari commit `main` yang sudah lolos **Android tests**. Pada rilis tag, APK dilampirkan langsung ke GitHub Release tanpa membuat artifact Actions. Workflow juga menghapus aset dari rilis yang lebih lama dari tiga rilis terbaru dan menghapus seluruh artifact Actions lama; halaman rilis tetap disimpan agar tautan dan riwayatnya tidak rusak. Dispatch manual tetap menyimpan artifact Actions selama satu hari untuk pengujian.
 
+Sebelum build, workflow rilis menjalankan `python3 scripts/verify_release_tag.py <tag>`.
+Guard ini menolak tag yang tidak cocok dengan `versionName`, entri changelog teratas,
+urutan/keunikan `versionCode`, panjang sorotan, atau paragraf rilis di `README.md`.
+Dispatch manual memakai `--version-only` tetapi tetap memeriksa versi, changelog, dan
+README. CI **Android tests** juga menjalankan guard yang sama dengan `--version-only`
+agar kesalahan metadata tertangkap sebelum tag dibuat.
+
 Status 25 November 2026: versi dan changelog dinaikkan ke **1.1.83/code98** (Jangan Ganggu khusus
 Pemutar video, panduan baterai/autostart per merek, dan panel DNS). DND audio pemutaran lagu yang
 sempat ditambahkan dicabut agar notifikasi tetap masuk saat musik diputar. Build rilis lokal dan uji

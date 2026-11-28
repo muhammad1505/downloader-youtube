@@ -110,10 +110,11 @@ menghapus test hanya agar hijau.
 - Workflow menyimpan aset 3 rilis terbaru dan menghapus seluruh artifact
   Actions pada rilis tag. Halaman rilis lama tetap ada. Jangan mengubah
   kebijakan prune tanpa diminta.
-- Saat ini belum ada guard tag otomatis. Sebelum push tag, cocokkan sendiri
-  `versionName` di `app/build.gradle.kts`, nama tag tanpa `v`, dan
-  `versionName` entri changelog teratas. Jangan membuat tag jika salah satu
-  tidak cocok.
+- Guard rilis berjalan sebelum build: `python3 scripts/verify_release_tag.py
+  <tag>` mencocokkan tag dengan `versionName`, entri changelog teratas, urutan
+  dan keunikan `versionCode`, panjang sorotan, serta paragraf rilis di
+  `README.md`. Dispatch manual memakai `--version-only` tetapi tetap memeriksa
+  versi, changelog, dan README. Jangan menonaktifkan guard ini.
 
 ## 5. Build release dan ukuran APK
 
@@ -208,6 +209,7 @@ menghapus test hanya agar hijau.
 # Cek perubahan
 git status
 git diff --check
+python3 scripts/verify_release_tag.py --version-only
 
 # Push dan tunggu test
 git push origin main
