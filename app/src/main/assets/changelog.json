@@ -1,6 +1,15 @@
 [
-  {
-    "versionCode": 102,
+ {
+  "versionCode": 103,
+  "versionName": "1.1.88",
+  "highlights": [
+   "Tombol Cari di bilah atas membuka pencarian video dari dalam aplikasi dengan pilihan platform YouTube, YouTube Music, SoundCloud, dan Bilibili.",
+   "Hasil pencarian bisa langsung diantrekan sebagai video terbaik atau MP3 320 dari menu tiga titik, atau dibuka di tab Download untuk memilih format sendiri.",
+   "Pencarian dapat dihentikan kapan saja, dan judul, kanal, durasi, serta sampul hasil ikut terbawa ke kartu antrean sehingga tidak tampil sebagai \"Video\"."
+  ]
+ },
+ {
+  "versionCode": 102,
     "versionName": "1.1.87",
     "highlights": [
       "APK ARM64 kini jauh lebih kecil karena FFmpeg dibangun ulang hanya dengan codec dan filter yang dipakai TubeFlow, sehingga unduhan lebih cepat dan penyimpanan lebih lega.",
