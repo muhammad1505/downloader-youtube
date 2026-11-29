@@ -36,8 +36,17 @@ jobs:
           cmdline-tools-version: '16111833'
       - name: Install Android and native build tools
         run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
-      - name: Rebuild compatible FFmpeg payload
-        run: bash scripts/rebuild_ffmpeg_webp.sh
+      - name: Patch youtubedl runtime payload
+        run: python3 scripts/patch_youtubedl_aar.py
+      - name: Cache slim FFmpeg payload
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/slim-ffmpeg
+            app/libs/ffmpeg-0.18.1-slim16k.aar
+          key: slim-ffmpeg-${{ runner.os }}-${{ hashFiles('scripts/build_slim_ffmpeg.sh', 'scripts/package_slim_ffmpeg.py') }}
+      - name: Build slim FFmpeg payload
+        run: bash scripts/build_slim_ffmpeg.sh
       - name: Verify bundled engine manifest and checksum
         run: python3 scripts/verify_engine_asset.py
       - uses: gradle/actions/setup-gradle@v4

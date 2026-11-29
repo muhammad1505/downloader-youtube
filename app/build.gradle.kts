@@ -7,7 +7,11 @@ android {
  splits { abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = false } }
  buildFeatures { compose = true; buildConfig = true }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
- packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/*.zip.so" } }
+ packaging {
+  jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/*.zip.so" }
+  // Dex tidak perlu dimmap langsung dari APK; kompresi menghemat ~3,6 MB.
+  dex { useLegacyPackaging = true }
+ }
  val signingValues = listOf("TUBEFLOW_KEYSTORE_PATH", "TUBEFLOW_KEYSTORE_PASSWORD", "TUBEFLOW_KEY_ALIAS", "TUBEFLOW_KEY_PASSWORD").map { System.getenv(it) }
  if (signingValues.all { !it.isNullOrBlank() }) { signingConfigs { create("production") { storeFile = file(signingValues[0]!!); storePassword = signingValues[1]; keyAlias = signingValues[2]; keyPassword = signingValues[3] } } }
  buildTypes { release { if (signingValues.all { !it.isNullOrBlank() }) signingConfig = signingConfigs.getByName("production"); isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") } }
@@ -28,7 +32,7 @@ dependencies {
  implementation("androidx.room:room-ktx:2.8.5")
  ksp("androidx.room:room-compiler:2.8.5")
  implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
- implementation(files("libs/ffmpeg-0.18.1-webp16k.aar"))
+ implementation(files("libs/ffmpeg-0.18.1-slim16k.aar"))
  implementation("io.coil-kt:coil-compose:2.7.0")
  // Pemutar video dalam aplikasi; pemutar audio tetap memakai MediaPlayer (PlayerViewModel).
  implementation("androidx.media3:media3-exoplayer:1.11.1")

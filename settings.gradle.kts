@@ -12,6 +12,9 @@ pluginManagement {
 dependencyResolutionManagement {
  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
  repositories {
+  // Diisi oleh scripts/patch_youtubedl_aar.py sebelum Gradle dijalankan di CI.
+  // Repositori ini menghapus payload yt-dlp duplikat dari AAR library.
+  maven { url = uri("build/local-maven") }
   if (providers.gradleProperty("useGoogleMirror").orNull == "true") {
    exclusiveContent {
     forRepository { maven("https://repo.huaweicloud.com/repository/maven") }
