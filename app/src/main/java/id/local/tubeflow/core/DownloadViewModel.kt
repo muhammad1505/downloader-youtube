@@ -256,6 +256,37 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
    }
   }
  }
+ /**
+  * Unduhan cepat dari hasil pencarian: preset yang sama dengan pilihan di layar Download
+  * (video terbaik / MP3 320), metadata hasil pencarian dipakai sebagai judul dan sampul awal
+  * sehingga kartu antrean tidak tampil sebagai "Video".
+  */
+ fun enqueueSearch(result: VideoMetadata, mode: MediaMode, onQueued: ((String) -> Unit)? = null) {
+  if (submitting) {
+   _error.value="Masih memproses permintaan sebelumnya. Coba lagi sebentar."
+   return
+  }
+  submitting=true
+  viewModelScope.launch {
+   try {
+    val options=DownloadOptions(
+     url=result.url,
+     mode=mode,
+     format=if (mode == MediaMode.AUDIO) "mp3" else "auto",
+     bitrate=if (mode == MediaMode.AUDIO) 320 else 0,
+     subtitles=if (mode == MediaMode.AUDIO && SettingsStore.autoLyrics) "asli" else "",
+     embedThumb=mode == MediaMode.AUDIO && SettingsStore.autoArtwork && Selection.coverSupported(mode, "mp3"),
+    )
+    submit(options, titleHint=result.title, durationSeconds=result.durationSeconds.takeIf { it > 0 }, entryMetadata=result, onQueued=onQueued)
+    AppLog.info(LogCategory.DOWNLOAD, "Unduhan dari pencarian diantrekan (${mode.name.lowercase()}).")
+   } catch(cancelled: CancellationException) { throw cancelled }
+   catch(error: Exception) {
+    AppLog.error(LogCategory.DOWNLOAD, "Unduhan dari pencarian gagal diantrekan.", error)
+    _error.value=userMessage(error, "Unduhan belum dapat diantrekan. Coba lagi.")
+   }
+   finally { submitting=false }
+  }
+ }
  fun cancelSearch() {
   searchToken?.let(Engine::cancel)
   searchToken=null

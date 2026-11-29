@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import id.local.tubeflow.core.Format
 import id.local.tubeflow.core.InspectionPhase
+import id.local.tubeflow.core.MediaMode
 import id.local.tubeflow.core.PlatformSearch
 import id.local.tubeflow.core.PlatformSearchState
 import id.local.tubeflow.core.SearchPlatform
@@ -45,6 +47,7 @@ fun SearchScreen(
     onCancel: () -> Unit,
     onClose: () -> Unit,
     onPick: (String) -> Unit,
+    onDownload: (VideoMetadata, MediaMode) -> Unit,
 ) {
     var keyword by rememberSaveable { mutableStateOf(state.query) }
     BackHandler { onClose() }
@@ -122,7 +125,9 @@ fun SearchScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    items(state.results, key = { it.url }) { result -> SearchResultRow(result, onPick) }
+                    items(state.results, key = { it.url }) { result ->
+                        SearchResultRow(result, onPick, onDownload)
+                    }
                 }
             }
         }
@@ -130,8 +135,13 @@ fun SearchScreen(
 }
 
 @Composable
-private fun SearchResultRow(result: VideoMetadata, onPick: (String) -> Unit) {
+private fun SearchResultRow(
+    result: VideoMetadata,
+    onPick: (String) -> Unit,
+    onDownload: (VideoMetadata, MediaMode) -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
+    var menuOpen by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPick(result.url) },
         shape = RoundedCornerShape(12.dp),
@@ -175,7 +185,25 @@ private fun SearchResultRow(result: VideoMetadata, onPick: (String) -> Unit) {
                     color = scheme.onSurfaceVariant,
                 )
             }
-            TextButton(onClick = { onPick(result.url) }) { Text("Unduh") }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Outlined.MoreVert, "Pilihan unduhan ${result.title}")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Unduh video · terbaik") },
+                        onClick = { menuOpen = false; onDownload(result, MediaMode.VIDEO) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Unduh audio · MP3 320") },
+                        onClick = { menuOpen = false; onDownload(result, MediaMode.AUDIO) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Pilih format…") },
+                        onClick = { menuOpen = false; onPick(result.url) },
+                    )
+                }
+            }
         }
     }
 }

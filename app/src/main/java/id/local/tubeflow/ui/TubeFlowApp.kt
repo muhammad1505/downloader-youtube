@@ -682,6 +682,14 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
             downloadTarget = null
             tab = 1
         },
+        onDownload = { result, mode ->
+            requestNotifications()
+            model.enqueueSearch(result, mode) { id ->
+                highlightedJobId = id
+                searchOpen = false
+                tab = 1
+            }
+        },
     )
     VideoPlayerScreen(video)
     }
