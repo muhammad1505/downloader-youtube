@@ -1,0 +1,181 @@
+package id.local.tubeflow.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import id.local.tubeflow.core.Format
+import id.local.tubeflow.core.InspectionPhase
+import id.local.tubeflow.core.PlatformSearch
+import id.local.tubeflow.core.PlatformSearchState
+import id.local.tubeflow.core.SearchPlatform
+import id.local.tubeflow.core.VideoMetadata
+
+/**
+ * Pencarian video langsung dari aplikasi. Platform bisa diganti sebelum atau sesudah mencari;
+ * mengetuk hasil mengisi kolom tautan Download sehingga pemilihan format dan inspeksi tetap
+ * memakai satu jalur yang sudah teruji.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SearchScreen(
+    state: PlatformSearchState,
+    onPlatform: (SearchPlatform) -> Unit,
+    onSearch: (String) -> Unit,
+    onCancel: () -> Unit,
+    onClose: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    var keyword by rememberSaveable { mutableStateOf(state.query) }
+    BackHandler { onClose() }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize()) {
+            TopAppBar(
+                title = { Text("Cari video", fontWeight = FontWeight.SemiBold) },
+                navigationIcon = {
+                    IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, "Tutup pencarian") }
+                },
+            )
+            Column(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedTextField(
+                    value = keyword,
+                    onValueChange = { keyword = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = !state.busy,
+                    label = { Text("Kata kunci") },
+                    placeholder = { Text("Judul lagu, video, atau channel") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSearch(keyword) }),
+                    trailingIcon = {
+                        TextButton(
+                            onClick = { onSearch(keyword) },
+                            enabled = !state.busy && PlatformSearch.ready(keyword),
+                        ) { Text("Cari") }
+                    },
+                )
+                ScrollRow {
+                    SearchPlatform.entries.forEach { platform ->
+                        FilterChip(
+                            selected = state.platform == platform,
+                            onClick = { onPlatform(platform) },
+                            enabled = !state.busy,
+                            label = { Text(platform.label) },
+                        )
+                    }
+                }
+                val errorText = state.error
+                when {
+                    state.busy -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text(
+                            state.phase?.let { InspectionPhase.label(it) } ?: "Mencari…",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = onCancel) { Text("Hentikan") }
+                    }
+                    errorText != null -> Text(
+                        errorText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    state.results.isEmpty() && state.searched -> Text(
+                        "Tidak ada hasil. Coba kata kunci lain atau ganti platform.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    state.results.isEmpty() -> Text(
+                        "Pilih platform, lalu cari video. Ketuk hasil untuk membuka pilihan format unduhan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                LazyColumn(
+                    Modifier.fillMaxWidth().weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                ) {
+                    items(state.results, key = { it.url }) { result -> SearchResultRow(result, onPick) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultRow(result: VideoMetadata, onPick: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPick(result.url) },
+        shape = RoundedCornerShape(12.dp),
+        color = scheme.surfaceContainerLow,
+    ) {
+        Row(
+            Modifier.padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.width(96.dp).aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(8.dp)).background(scheme.surfaceVariant),
+            ) {
+                if (result.thumbnail.isNotBlank()) {
+                    AsyncImage(
+                        model = result.thumbnail,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    result.title,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                val meta = listOf(
+                    result.uploader,
+                    if (result.durationSeconds > 0) Format.duration(result.durationSeconds) else "",
+                ).filter { it.isNotBlank() }.joinToString(" · ")
+                if (meta.isNotBlank()) Text(
+                    meta,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = { onPick(result.url) }) { Text("Unduh") }
+        }
+    }
+}

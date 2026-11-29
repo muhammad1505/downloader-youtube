@@ -81,6 +81,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
     val clearingFiles by model.clearing.collectAsStateWithLifecycle()
     val temporaryUsage by model.temporaryUsage.collectAsStateWithLifecycle()
     val cleaningPartial by model.cleaningPartial.collectAsStateWithLifecycle()
+    val searchState by model.search.collectAsStateWithLifecycle()
     val libraryMessage by library.message.collectAsStateWithLifecycle()
     // Antrean dan riwayat kini satu tab Download; Alat adalah tab keempat, Pengaturan tetap di luar bilah bawah.
     val toolsTab = 3
@@ -94,6 +95,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
     var url by rememberSaveable { mutableStateOf("") }
     var bstationLoginOpen by rememberSaveable { mutableStateOf(false) }
     var youtubeLoginOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     val bstationSession = BstationAuth.session
     val youtubeSession = YouTubeAuth.session
     val snackbar = remember { SnackbarHostState() }
@@ -335,6 +337,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
                     },
                     navigationIcon = { if (tab == settingsTab) IconButton(onClick={ if (settingsSection != null) settingsSection = null else tab=previousTab }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, if (settingsSection != null) "Kembali ke daftar pengaturan" else "Kembali") } },
                     actions = {
+                        if (tab != settingsTab) IconButton(onClick = { searchOpen = true }) { Icon(Icons.Outlined.Search, "Cari video") }
                         if (karaokeRequest != null) IconButton(onClick=karaoke::openCurrent) { Icon(Icons.Outlined.MicOff,"Status dan hasil karaoke") }
                         if (tab != settingsTab) IconButton(
                             onClick={ previousTab=tab; settingsSection=null; tab=settingsTab },
@@ -660,6 +663,26 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
         }
     }
     }
+    // Pencarian lintas platform: hasil yang diketuk mengisi kolom tautan Download, jadi pemilihan
+    // format dan inspeksi tetap memakai satu jalur yang sama dengan tautan biasa.
+    if (searchOpen) SearchScreen(
+        state = searchState,
+        onPlatform = model::setSearchPlatform,
+        onSearch = model::searchVideos,
+        onCancel = model::cancelSearch,
+        onClose = {
+            searchOpen = false
+            if (searchState.busy) model.cancelSearch()
+        },
+        onPick = { picked ->
+            searchOpen = false
+            model.cancelSearch()
+            fullPlayer = false
+            url = picked
+            downloadTarget = null
+            tab = 1
+        },
+    )
     VideoPlayerScreen(video)
     }
     // "Apa yang baru" muncul sekali per versi: hanya bila versi berjalan lebih baru dari yang

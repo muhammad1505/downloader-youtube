@@ -212,6 +212,57 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
   }
  }
  /**
+  * Pencarian lintas platform (YouTube, YouTube Music, SoundCloud, Bilibili). Hasil hanya metadata:
+  * mengetuk hasil mengisi kolom tautan Download, lalu jalur inspeksi yang sudah ada membaca formatnya.
+  */
+ private val _search=MutableStateFlow(PlatformSearchState())
+ val search: StateFlow<PlatformSearchState> = _search.asStateFlow()
+ private var searchJob: Job?=null
+ private var searchToken: String?=null
+ fun setSearchPlatform(platform: SearchPlatform) {
+  if (_search.value.platform == platform) return
+  _search.value=_search.value.copy(platform=platform,results=emptyList(),error=null,searched=false)
+ }
+ fun searchVideos(query: String) {
+  val keyword=PlatformSearch.keyword(query)
+  if (!PlatformSearch.ready(keyword)) {
+   _search.value=_search.value.copy(busy=false,phase=null,error="Kata kunci minimal 2 karakter.")
+   return
+  }
+  searchToken?.let(Engine::cancel); searchJob?.cancel()
+  val platform=_search.value.platform
+  val token=UUID.randomUUID().toString()
+  searchToken=token
+  _search.value=_search.value.copy(query=keyword,busy=true,phase=InspectionPhase.PREPARING_ENGINE,error=null,results=emptyList(),searched=true)
+  searchJob=viewModelScope.launch {
+   try {
+    val found=Engine.search(getApplication(),keyword,token,PlatformSearch.LIMIT,platform) { phase ->
+     if (searchToken == token) _search.value=_search.value.copy(phase=phase)
+    }
+    if (searchToken != token) return@launch
+    val results=found.distinctBy { it.url }
+    _search.value=_search.value.copy(results=results,error=null)
+    AppLog.info(LogCategory.DOWNLOAD, "Pencarian ${platform.label}: ${results.size} hasil.")
+   } catch(cancelled: CancellationException) { throw cancelled }
+   catch(error: Exception) {
+    AppLog.error(LogCategory.DOWNLOAD, "Pencarian ${platform.label} gagal.", error)
+    if (searchToken == token) _search.value=_search.value.copy(error=error.message?.takeIf { it.isNotBlank() } ?: "Pencarian gagal. Periksa koneksi lalu coba lagi.")
+   }
+   finally {
+    if (searchToken == token) {
+     searchToken=null
+     _search.value=_search.value.copy(busy=false,phase=null)
+    }
+   }
+  }
+ }
+ fun cancelSearch() {
+  searchToken?.let(Engine::cancel)
+  searchToken=null
+  searchJob?.cancel(); searchJob=null
+  _search.value=_search.value.copy(busy=false,phase=null)
+ }
+ /**
   * Pratinjau link Spotify: metadata track + kandidat video YouTube. State terpisah dari inspeksi
   * engine karena link Spotify tidak pernah masuk ke yt-dlp; sumber audionya selalu YouTube.
   */

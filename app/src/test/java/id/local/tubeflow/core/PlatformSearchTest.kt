@@ -1,0 +1,73 @@
+package id.local.tubeflow.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlatformSearchTest {
+    @Test
+    fun keywordCollapsesWhitespaceAndLimitsLength() {
+        assertEquals("coldplay live", PlatformSearch.keyword("  coldplay   live \n"))
+        assertEquals(120, PlatformSearch.keyword("a".repeat(500)).length)
+    }
+
+    @Test
+    fun readyNeedsAtLeastTwoCharacters() {
+        assertFalse(PlatformSearch.ready(" "))
+        assertFalse(PlatformSearch.ready("a"))
+        assertTrue(PlatformSearch.ready("ab"))
+    }
+
+    @Test
+    fun targetUsesExtractorSearchForEachPlatform() {
+        assertEquals("ytsearch10:coldplay live", PlatformSearch.target(SearchPlatform.YOUTUBE, "coldplay live", 10))
+        assertEquals("scsearch10:coldplay live", PlatformSearch.target(SearchPlatform.SOUNDCLOUD, "coldplay live", 10))
+        assertEquals("bilisearch10:coldplay live", PlatformSearch.target(SearchPlatform.BILIBILI, "coldplay live", 10))
+    }
+
+    @Test
+    fun targetEncodesKeywordForYoutubeMusicSearchPage() {
+        val target = PlatformSearch.target(SearchPlatform.YOUTUBE_MUSIC, "coldplay live")
+        assertTrue(target.startsWith("https://music.youtube.com/search?q="))
+        assertTrue(target.contains("coldplay+live"))
+    }
+
+    @Test
+    fun targetClampsResultLimit() {
+        assertEquals("ytsearch1:x", PlatformSearch.target(SearchPlatform.YOUTUBE, "x", 0))
+        assertEquals("ytsearch50:x", PlatformSearch.target(SearchPlatform.YOUTUBE, "x", 500))
+    }
+
+    @Test
+    fun resultUrlKeepsAllowedPlatformLinks() {
+        assertEquals(
+            "https://soundcloud.com/artist/track",
+            PlatformSearch.resultUrl(SearchPlatform.SOUNDCLOUD, "https://soundcloud.com/artist/track", "1"),
+        )
+        assertEquals(
+            "https://music.youtube.com/watch?v=abc123def45",
+            PlatformSearch.resultUrl(SearchPlatform.YOUTUBE_MUSIC, "https://music.youtube.com/watch?v=abc123def45", "abc123def45"),
+        )
+    }
+
+    @Test
+    fun resultUrlBuildsWatchLinkFromIdWhenEntryHasNoUrl() {
+        assertEquals(
+            "https://www.youtube.com/watch?v=abc123def45",
+            PlatformSearch.resultUrl(SearchPlatform.YOUTUBE, "", "abc123def45"),
+        )
+        assertEquals(
+            "https://music.youtube.com/watch?v=abc123def45",
+            PlatformSearch.resultUrl(SearchPlatform.YOUTUBE_MUSIC, "", "abc123def45"),
+        )
+    }
+
+    @Test
+    fun resultUrlRejectsForeignOrInsecureLinks() {
+        assertNull(PlatformSearch.resultUrl(SearchPlatform.YOUTUBE, "https://example.com/watch?v=abc123def45", "abc123def45"))
+        assertNull(PlatformSearch.resultUrl(SearchPlatform.SOUNDCLOUD, "http://soundcloud.com/artist/track", ""))
+        assertNull(PlatformSearch.resultUrl(SearchPlatform.YOUTUBE, "", "short"))
+    }
+}
