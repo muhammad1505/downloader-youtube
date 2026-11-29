@@ -3,9 +3,10 @@
 
 TubeFlow always installs its own verified yt-dlp before YoutubeDL.init(), so
 the library's bundled ``res/raw/ytdlp`` (3.1 MB) is never read. The bundled
-Python ZIP also carries build-only artifacts: the static QuickJS archive and
-the CPython test extension modules. Removing them keeps every runtime module
-that yt-dlp uses.
+Python ZIP also carries build-only artifacts (the static QuickJS archive, the
+CPython test extension modules) and standard-library packages that neither
+yt-dlp nor the engine imports (curses/readline REPL support, lib2to3, tutorial
+and IDE packages). Removing them keeps every runtime module that yt-dlp uses.
 
 The patched AAR is written to a local Maven repository so the original POM
 continues to provide the library's transitive dependencies. Only the published
@@ -32,9 +33,32 @@ ENGINE_STUB = b'#!/usr/bin/env python3\nraise SystemExit("TubeFlow engine is not
 PYTHON_PAYLOAD = "jni/arm64-v8a/libpython.zip.so"
 REMOVED_INNER = (
     "usr/lib/quickjs/libquickjs.a",
+    # Modul ekstensi khusus test CPython.
     "usr/lib/python3.12/lib-dynload/_test",
     "usr/lib/python3.12/lib-dynload/_ctypes_test",
+    # REPL interaktif: yt-dlp dan engine berjalan non-interaktif. site.py
+    # mengimpor readline di dalam try/except ImportError.
+    "usr/lib/python3.12/lib-dynload/_curses",
+    "usr/lib/python3.12/lib-dynload/readline",
+    "usr/lib/python3.12/curses/",
+    "usr/lib/libreadline.so",
+    "usr/lib/libncursesw.so",
+    "usr/lib/libhistory.so",
+    # Paket stdlib yang tidak diimpor yt-dlp: konversi kode 2to3, tutorial,
+    # IDE, lingkungan virtual, dan server contoh.
+    "usr/lib/python3.12/lib2to3/",
+    "usr/lib/python3.12/turtledemo/",
+    "usr/lib/python3.12/turtle.py",
+    "usr/lib/python3.12/idlelib/",
+    "usr/lib/python3.12/tkinter/",
+    "usr/lib/python3.12/test/",
+    "usr/lib/python3.12/venv/",
+    "usr/lib/python3.12/ensurepip/",
+    "usr/lib/python3.12/wsgiref/",
+    "usr/lib/python3.12/xmlrpc/",
 )
+# Jangan pangkas multiprocessing atau unittest: concurrent.futures memakai
+# multiprocessing, sedangkan doctest mengimpor unittest saat modul dimuat.
 
 
 def sha256(data):

@@ -1,5 +1,14 @@
 [
   {
+    "versionCode": 102,
+    "versionName": "1.1.87",
+    "highlights": [
+      "APK ARM64 kini jauh lebih kecil karena FFmpeg dibangun ulang hanya dengan codec dan filter yang dipakai TubeFlow, sehingga unduhan lebih cepat dan penyimpanan lebih lega.",
+      "Payload Python dipangkas dari komponen build, duplikat engine, dan modul stdlib yang tidak dipakai, lalu dex dikompres; data unduhan, koleksi, riwayat, dan pengaturan tidak berubah.",
+      "Merge video, ekstraksi audio MP3/M4A/Opus/FLAC/WAV, sampul, subtitle, klip status, dan karaoke tetap memakai FFmpeg lokal yang sama; pengujian perangkat tetap diperlukan."
+    ]
+  },
+  {
     "versionCode": 101,
     "versionName": "1.1.86",
     "highlights": [

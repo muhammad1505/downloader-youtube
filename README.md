@@ -54,7 +54,7 @@ Gunakan Android SDK Command-line Tools 23.0 atau lebih baru agar paket platform 
 
 ```sh
 sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
-bash scripts/rebuild_ffmpeg_webp.sh
+bash scripts/build_slim_ffmpeg.sh
 ```
 
 Setelah itu buka folder sebagai project di Android Studio atau jalankan:
@@ -86,6 +86,8 @@ Daftar temuan bug dan panduan pengerjaan berikutnya tersedia di [docs/BUG_FINDIN
 Hasil [audit ulang 9 Oktober 2026](docs/REVIEW_2026-10-09.md): build dan tes host lulus, tetapi masih ada celah pencocokan lirik, cleanup, dan publikasi sidecar; seluruh temuan belum dinyatakan tuntas.
 
 Usulan fitur dan optimasi berikutnya tersedia di [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md), termasuk peningkatan pencocokan lirik, cari ulang lirik, koreksi waktu, cache, progres, dan diagnostik.
+
+Rilis **29 November 2026 — 1.1.87 (102)**: APK ARM64 jauh lebih ringan setelah payload FFmpeg dibangun ulang hanya dengan codec dan filter yang dipakai, AAR engine tidak lagi membawa salinan yt-dlp dan artefak build, payload Python dipangkas dari modul stdlib yang tidak dipakai, dan dex dikompres. Unduhan, merge, ekstraksi audio, sampul, subtitle, klip status, dan karaoke tetap memakai jalur pemrosesan yang sama. **Verifikasi:** CI **Android tests** dan workflow **Release APK arm64** dijalankan pada commit ini; ukuran dan hash APK dicatat setelah build selesai. Uji perangkat belum dijalankan.
 
 Rilis **28 November 2026 — 1.1.86 (101)**: penguatan verifikasi rilis. Workflow **Android tests** dan **Release APK arm64** kini menjalankan guard yang mencocokkan tag, `versionName`, entri changelog teratas, urutan/keunikan `versionCode`, panjang sorotan, dan paragraf rilis README; build ditolak jika ada yang tidak cocok. Tidak ada perubahan pada unduhan, pemutaran, koleksi, atau pengaturan. **Verifikasi:** CI **Android tests** [46201459738](https://github.com/muhammad1505/downloader-youtube/actions/runs/46201459738) dan workflow **Release APK arm64** [46202107745](https://github.com/muhammad1505/downloader-youtube/actions/runs/46202107745) lulus; APK ARM64 **77.049.225 byte** dengan SHA-256 `d398de91…afb375`. Build lokal dan uji perangkat belum dijalankan.
 

@@ -10,7 +10,12 @@ set -euo pipefail
 
 task_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 task_sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
-task_ndk="${ANDROID_NDK_HOME:-$task_sdk/ndk/27.1.12297006}"
+# AGP memakai NDK 27.1.12297006; jangan ikut ANDROID_NDK_HOME yang bisa menunjuk
+# versi lain pada runner GitHub.
+task_ndk="$task_sdk/ndk/27.1.12297006"
+if [[ ! -d "$task_ndk" ]]; then
+  task_ndk="${ANDROID_NDK_HOME:-$task_ndk}"
+fi
 task_cmake="${CMAKE_BIN:-$task_sdk/cmake/3.22.1/bin/cmake}"
 task_ninja="${NINJA_BIN:-$task_sdk/cmake/3.22.1/bin/ninja}"
 task_toolchain="$task_ndk/toolchains/llvm/prebuilt/linux-x86_64"
@@ -153,9 +158,9 @@ pushd "$task_src/FFmpeg-n7.1.1" >/dev/null
   --enable-zlib \
   --enable-libx264 --enable-libmp3lame --enable-libopus --enable-libvorbis \
   --enable-protocol=file,pipe,concat \
-  --enable-demuxer=mov,matroska,mp3,aac,ogg,flac,wav,image2,image2pipe,concat,image_webp_pipe,image_png_pipe,image_jpeg_pipe,h264,hevc,mpegts,avi,flv,pcm_f32le,ass,srt,webvtt \
-  --enable-muxer=mp4,ipod,mov,matroska,webm,mp3,adts,ogg,opus,flac,wav,image2,mjpeg,null,pcm_f32le,srt,webvtt,ass \
-  --enable-decoder=h264,hevc,mpeg4,vp8,vp9,av1,aac,mp3,opus,vorbis,flac,alac,pcm_s16le,pcm_s24le,pcm_f32le,pcm_s16be,mjpeg,png,webp,bmp,movtext,subrip,webvtt,ass,ssa \
+  --enable-demuxer=mov,matroska,mp3,aac,ogg,flac,wav,image2,image2pipe,concat,ffmetadata,image_webp_pipe,image_png_pipe,image_jpeg_pipe,gif,h264,hevc,mpegts,avi,flv,pcm_f32le,ass,srt,webvtt \
+  --enable-muxer=mp4,ipod,mov,matroska,webm,avi,mp3,adts,ogg,opus,flac,wav,image2,mjpeg,null,pcm_f32le,srt,webvtt,ass \
+  --enable-decoder=h264,hevc,mpeg4,vp8,vp9,av1,aac,mp3,opus,vorbis,flac,alac,pcm_s16le,pcm_s24le,pcm_f32le,pcm_s16be,mjpeg,png,webp,bmp,gif,movtext,subrip,webvtt,ass,ssa \
   --enable-encoder=libx264,aac,libmp3lame,libopus,libvorbis,flac,alac,pcm_s16le,pcm_s24le,pcm_f32le,mjpeg,png,movtext,subrip,webvtt,ass,ssa \
   --enable-parser=h264,hevc,mpeg4video,vp8,vp9,av1,aac,mpegaudio,opus,vorbis,flac,png,mjpeg,bmp,webp \
   --enable-bsf=aac_adtstoasc,h264_mp4toannexb,hevc_mp4toannexb,mov2textsub,text2movsub,vp9_superframe,extract_extradata,setts,null \
@@ -163,6 +168,37 @@ pushd "$task_src/FFmpeg-n7.1.1" >/dev/null
   --extra-cflags="-I$task_prefix/include $CFLAGS" \
   --extra-ldflags="-L$task_prefix/lib $LDFLAGS" \
   --extra-libs="-lm"
+
+# Configure hanya memberi peringatan bila nama komponen salah ketik. Pastikan
+# semua komponen yang dipakai yt-dlp, klip status, dan karaoke benar-benar aktif.
+assert_components() {
+  local missing=0 component
+  for component in "$@"; do
+    if ! grep -q "^#define CONFIG_${component} 1$" config.h config_components.h; then
+      echo "Komponen FFmpeg tidak aktif: $component" >&2
+      missing=1
+    fi
+  done
+  return "$missing"
+}
+assert_components \
+  FFMPEG FFPROBE \
+  LIBX264_ENCODER LIBMP3LAME_ENCODER LIBOPUS_ENCODER LIBVORBIS_ENCODER \
+  AAC_ENCODER AAC_DECODER FLAC_ENCODER FLAC_DECODER ALAC_ENCODER ALAC_DECODER \
+  MOVTEXT_ENCODER MOVTEXT_DECODER SUBRIP_ENCODER SUBRIP_DECODER \
+  WEBVTT_ENCODER WEBVTT_DECODER \
+  H264_DECODER HEVC_DECODER MPEG4_DECODER VP8_DECODER VP9_DECODER AV1_DECODER \
+  MP3_DECODER OPUS_DECODER VORBIS_DECODER MJPEG_ENCODER MJPEG_DECODER \
+  PNG_ENCODER PNG_DECODER WEBP_DECODER GIF_DECODER \
+  PCM_F32LE_MUXER PCM_F32LE_DEMUXER PCM_S16LE_MUXER PCM_S24LE_MUXER \
+  MOV_MUXER MP4_MUXER IPOD_MUXER MATROSKA_MUXER WEBM_MUXER AVI_MUXER MP3_MUXER \
+  ADTS_MUXER OGG_MUXER OPUS_MUXER FLAC_MUXER WAV_MUXER IMAGE2_MUXER \
+  MOV_DEMUXER MATROSKA_DEMUXER MP3_DEMUXER AAC_DEMUXER OGG_DEMUXER \
+  FLAC_DEMUXER WAV_DEMUXER IMAGE2_DEMUXER FFMETADATA_DEMUXER CONCAT_DEMUXER GIF_DEMUXER \
+  SCALE_FILTER ARESAMPLE_FILTER FORMAT_FILTER CONCAT_FILTER SETPTS_FILTER \
+  AAC_ADTSTOASC_BSF H264_MP4TOANNEXB_BSF HEVC_MP4TOANNEXB_BSF \
+  FILE_PROTOCOL PIPE_PROTOCOL CONCAT_PROTOCOL
+
 make -j"$task_jobs"
 make install
 popd >/dev/null
