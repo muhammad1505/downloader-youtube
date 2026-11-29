@@ -1,6 +1,26 @@
 # Catatan Kemajuan Pengembangan TubeFlow
 
-Dimulai **9 Oktober 2026**, diperbarui sampai 25 November 2026. Dokumen ini melengkapi [BUG_FINDINGS.md](BUG_FINDINGS.md) (temuan) dan [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) (usulan): berisi keputusan desain yang diambil saat perbaikan, bukti yang sudah dikumpulkan, dan sisa pekerjaan agar serah-terima tidak mengulang investigasi.
+Dimulai **9 Oktober 2026**, diperbarui sampai 28 November 2026. Dokumen ini melengkapi [BUG_FINDINGS.md](BUG_FINDINGS.md) (temuan) dan [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) (usulan): berisi keputusan desain yang diambil saat perbaikan, bukti yang sudah dikumpulkan, dan sisa pekerjaan agar serah-terima tidak mengulang investigasi.
+
+## Guard rilis dan verifikasi tag — 1.1.86/code101, 28 November 2026
+
+Rilis ini mengubah proses rilis, bukan perilaku aplikasi. Guard baru menolak tag
+yang tidak cocok dengan `versionName`, entri changelog teratas, urutan/keunikan
+`versionCode`, panjang sorotan, atau paragraf rilis README.
+
+- **Guard.** `scripts/verify_release_tag.py` dijalankan oleh **Android tests**
+  dengan `--version-only` dan oleh **Release APK arm64** dengan nama tag.
+  Dispatch manual tetap memeriksa versi/changelog/README tanpa menuntut tag.
+- **Regresi.** `scripts/test_verify_release_tag.py` menambah 13 tes host untuk
+  tag, versi, changelog, sorotan, README, dan data malformed.
+- **Bukti.** CI **Android tests** [46201459738] lulus (unit Kotlin, lint release,
+  119 tes host Python). Tag `v1.1.86` menerbitkan APK
+  `TubeFlow-1.1.86-arm64-v8a-release.apk` **77.049.225 byte**, SHA-256
+  `d398de91d182890123b7aead35f2ac1a56297d7856b1eed0964c001415afb375`.
+  Workflow rilis [46202107745] lulus, guard tag sukses, artifact Actions 0, dan
+  aset v1.1.83 dipangkas sesuai kebijakan tiga rilis terbaru.
+- **Batas.** Tidak ada perubahan pada unduhan, pemutaran, koleksi, atau
+  pengaturan; build lokal dan uji perangkat belum dijalankan.
 
 ## Optimasi beban Koleksi dan siklus pemutar — 1.1.85/code100, 25 November 2026
 

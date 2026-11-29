@@ -49,6 +49,12 @@ Dispatch manual memakai `--version-only` tetapi tetap memeriksa versi, changelog
 README. CI **Android tests** juga menjalankan guard yang sama dengan `--version-only`
 agar kesalahan metadata tertangkap sebelum tag dibuat.
 
+Status 28 November 2026: versi dan changelog dinaikkan ke **1.1.86/code101** untuk
+mengaktifkan guard rilis. CI **Android tests** [46201459738] lulus (119 tes host Python)
+dan **Release APK arm64** [46202107745] menerbitkan APK **77.049.225 byte** SHA-256
+`d398de91…afb375`; guard tag sukses, artifact Actions 0, dan aset v1.1.83 dipangkas.
+Tidak ada perubahan perilaku aplikasi; uji perangkat belum dijalankan.
+
 Status 25 November 2026: versi dan changelog dinaikkan ke **1.1.83/code98** (Jangan Ganggu khusus
 Pemutar video, panduan baterai/autostart per merek, dan panel DNS). DND audio pemutaran lagu yang
 sempat ditambahkan dicabut agar notifikasi tetap masuk saat musik diputar. Build rilis lokal dan uji
