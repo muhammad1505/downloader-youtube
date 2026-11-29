@@ -159,7 +159,7 @@ pushd "$task_src/FFmpeg-n7.1.1" >/dev/null
   --enable-libx264 --enable-libmp3lame --enable-libopus --enable-libvorbis \
   --enable-protocol=file,pipe,concat \
   --enable-demuxer=mov,matroska,mp3,aac,ogg,flac,wav,image2,image2pipe,concat,ffmetadata,image_webp_pipe,image_png_pipe,image_jpeg_pipe,gif,h264,hevc,mpegts,avi,flv,pcm_f32le,ass,srt,webvtt \
-  --enable-muxer=mp4,ipod,mov,matroska,webm,avi,mp3,adts,ogg,opus,flac,wav,image2,mjpeg,null,pcm_f32le,srt,webvtt,ass \
+  --enable-muxer=mp4,ipod,mov,matroska,webm,avi,mp3,adts,ogg,opus,flac,wav,image2,mjpeg,null,pcm_f32le,pcm_s16le,pcm_s24le,srt,webvtt,ass \
   --enable-decoder=h264,hevc,mpeg4,vp8,vp9,av1,aac,mp3,opus,vorbis,flac,alac,pcm_s16le,pcm_s24le,pcm_f32le,pcm_s16be,mjpeg,png,webp,bmp,gif,movtext,subrip,webvtt,ass,ssa \
   --enable-encoder=libx264,aac,libmp3lame,libopus,libvorbis,flac,alac,pcm_s16le,pcm_s24le,pcm_f32le,mjpeg,png,movtext,subrip,webvtt,ass,ssa \
   --enable-parser=h264,hevc,mpeg4video,vp8,vp9,av1,aac,mpegaudio,opus,vorbis,flac,png,mjpeg,bmp,webp \
