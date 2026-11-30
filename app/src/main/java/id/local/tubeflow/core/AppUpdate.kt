@@ -17,7 +17,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 /** Satu rilis yang dipublikasikan di GitHub, siap dipasang lewat updater dalam aplikasi. */
-data class AppUpdate(
+data class AppRelease(
     val version: String,
     val notes: List<String>,
     val apkUrl: String,
@@ -63,7 +63,7 @@ object AppUpdate {
         parts(candidate).isNotEmpty() && compare(candidate, current) > 0
 
     /** Membaca satu rilis GitHub; null bila draf, pratinjau, atau tanpa APK. */
-    fun parseRelease(json: String): AppUpdate? {
+    fun parseRelease(json: String): AppRelease? {
         val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
         if (root.optBoolean("draft") || root.optBoolean("prerelease")) return null
         val version = normalize(root.optString("tag_name")) ?: return null
@@ -84,7 +84,7 @@ object AppUpdate {
             }
         }
         val download = apkUrl?.takeIf { it.isNotBlank() } ?: return null
-        return AppUpdate(version, notes(root.optString("body")), download, size,
+        return AppRelease(version, notes(root.optString("body")), download, size,
             checksumUrl?.takeIf { it.isNotBlank() })
     }
 
@@ -98,7 +98,7 @@ object AppUpdate {
         .toList()
         .ifEmpty { listOf("Rilis terbaru sudah tersedia untuk dipasang.") }
 
-    suspend fun check(): AppUpdate? = withContext(Dispatchers.IO) {
+    suspend fun check(): AppRelease? = withContext(Dispatchers.IO) {
         val connection = open(API, accept = "application/vnd.github+json")
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
@@ -134,7 +134,7 @@ object AppUpdate {
      * Unduhan sebagian tidak pernah dipakai ulang, dan hanya satu APK disimpan agar pemasang
      * tidak membuka versi lama.
      */
-    suspend fun download(context: Context, update: AppUpdate, onProgress: (Long, Long) -> Unit): File =
+    suspend fun download(context: Context, update: AppRelease, onProgress: (Long, Long) -> Unit): File =
         withContext(Dispatchers.IO) {
             val directory = File(context.cacheDir, "updates").apply { mkdirs() }
             val target = File(directory, "TubeFlow-${update.version}.apk")
@@ -193,7 +193,7 @@ object AppUpdate {
             target
         }
 
-    private fun fetchChecksum(update: AppUpdate): String? {
+    private fun fetchChecksum(update: AppRelease): String? {
         val url = update.checksumUrl ?: return null
         val connection = open(url, accept = "text/plain")
         return try {
