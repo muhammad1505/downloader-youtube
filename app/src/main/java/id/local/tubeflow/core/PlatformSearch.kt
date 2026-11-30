@@ -66,6 +66,11 @@ object PlatformSearch {
 
     private fun encode(value: String): String = java.net.URLEncoder.encode(value, "UTF-8")
 
+    /** Hanya halaman tonton yang dapat dianggap video, bukan halaman browse/album/artis. */
+    private fun isWatchPage(url: String): Boolean = runCatching {
+        java.net.URI(url).path?.trimEnd('/') == "/watch"
+    }.getOrDefault(false)
+
     /**
      * URL hasil yang aman diteruskan ke inspeksi/unduhan. Entri flat-playlist YouTube kadang hanya
      * membawa ID 11 karakter, platform lain membawa URL halaman video. URL divalidasi dengan
@@ -73,6 +78,9 @@ object PlatformSearch {
      */
     fun resultUrl(platform: SearchPlatform, rawUrl: String, entryId: String): String? {
         val candidate = rawUrl.trim()
+        // Pencarian YouTube Music juga mengembalikan halaman album, artis, dan channel. Baris itu
+        // bukan video: memutarnya akan membuka trek lain dari daftar tersebut.
+        if (platform == SearchPlatform.YOUTUBE_MUSIC && !isWatchPage(candidate)) return null
         if (candidate.startsWith("https://") && Selection.validUrl(candidate)) return candidate
         // Tautan yang ada tetapi ditolak allowlist tidak boleh diganti diam-diam; hanya entri tanpa
         // tautan yang boleh dibentuk ulang dari ID YouTube.

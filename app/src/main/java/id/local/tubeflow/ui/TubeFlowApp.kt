@@ -700,10 +700,33 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
                 tab = 1
             }
         },
-        onPlay = model::playStream,
+        onPlay = { result ->
+            // Hentikan lagu yang sedang berbunyi supaya tidak terdengar "video lain" saat
+            // tautan streaming masih disiapkan.
+            player.pause()
+            model.playStream(result)
+        },
     )
-    if (streamState.busy || streamState.error != null || streamState.target != null) {
+    if (streamState.busy || streamState.error != null) {
         StreamPreviewDialog(streamState) { model.closeStream() }
+    }
+    // Tautan siap diputar: pemutaran langsung memakai pemutar video bawaan (kontrol, gestur,
+    // kecepatan, subtitle, PiP), bukan ExoPlayer mentah di dalam dialog.
+    LaunchedEffect(streamState.target) {
+        val target = streamState.target ?: return@LaunchedEffect
+        playVideo(
+            listOf(
+                VideoEntry(
+                    uri = target.url,
+                    title = target.title,
+                    headers = target.headers,
+                    audioUri = target.audioUrl,
+                    audioHeaders = target.audioHeaders,
+                ),
+            ),
+            0,
+        )
+        model.closeStream()
     }
     VideoPlayerScreen(video)
     }

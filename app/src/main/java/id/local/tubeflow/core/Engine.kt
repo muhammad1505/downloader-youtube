@@ -266,21 +266,45 @@ object Engine {
   initialize(context)
   val request = YoutubeDLRequest(url.trim()).addOption("--ignore-config").addOption("--no-colors")
    .addOption("--no-playlist").addOption("--skip-download").addOption("--dump-single-json")
-   .addOption("--format", "b/bv*+ba/w").addOption("--socket-timeout", 15)
+   // YouTube hanya menyediakan video dan audio terpisah; AVC/MP4A dipilih agar dekoder perangkat
+   // (mis. Realme 3) tidak gagal pada AV1/Opus. Format progresif tetap dipakai bila tersedia.
+   .addOption("--format", "bv*[height<=720][vcodec^=avc1]+ba[acodec^=mp4a]/bv*+ba/b").addOption("--socket-timeout", 15)
   addThreadsPlugin(context, url, request)
   val json = JSONObject(execute(request, id, cookieFile(context, url)))
+  val title = json.optString("title").ifBlank { "Video" }
+  val durationMs = (json.optDouble("duration", 0.0) * 1000).toLong().coerceAtLeast(0L)
+  val topHeaders = streamHeaders(json)
   val direct = json.optString("url")
-  require(direct.startsWith("https://")) { "Sumber ini tidak menyediakan tautan streaming langsung." }
-  val headers = buildMap {
-   json.optJSONObject("http_headers")?.let { values ->
-    values.keys().forEach { key ->
-     val value = values.optString(key)
-     if (value.isNotBlank()) put(key, value)
-    }
+  if (direct.startsWith("https://")) return StreamTarget(direct, topHeaders, title, durationMs)
+  // Format gabungan diwakili `requested_formats`: satu video, satu audio.
+  val parts = json.optJSONArray("requested_formats")?.let { list ->
+   (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+  }.orEmpty()
+  fun urlOf(entry: JSONObject?): String = entry?.optString("url")?.takeIf { it.startsWith("https://") }.orEmpty()
+  val video = parts.firstOrNull { it.optString("vcodec") != "none" && urlOf(it).isNotEmpty() }
+  val audio = parts.firstOrNull {
+   it.optString("vcodec") == "none" && it.optString("acodec") != "none" && urlOf(it).isNotEmpty()
+  }
+  if (video != null && audio != null) {
+   return StreamTarget(
+    url = urlOf(video),
+    headers = topHeaders + streamHeaders(video),
+    title = title,
+    durationMs = durationMs,
+    audioUrl = urlOf(audio),
+    audioHeaders = topHeaders + streamHeaders(audio),
+   )
+  }
+  error("Sumber ini tidak menyediakan tautan streaming langsung.")
+ }
+ /** Header HTTP dari objek JSON yt-dlp; kosong bila sumber tidak memintanya. */
+ private fun streamHeaders(json: JSONObject?): Map<String, String> = buildMap {
+  json?.optJSONObject("http_headers")?.let { values ->
+   values.keys().forEach { key ->
+    val value = values.optString(key)
+    if (value.isNotBlank()) put(key, value)
    }
   }
-  val durationMs = (json.optDouble("duration", 0.0) * 1000).toLong().coerceAtLeast(0L)
-  return StreamTarget(direct, headers, json.optString("title").ifBlank { "Video" }, durationMs)
  }
  suspend fun download(context: Context, job: DownloadJob, directory: File, skipSubtitles: Boolean = false, callback: (DownloadProgress)->Unit, resumeNotice: (String)->Unit = {}, processingNotice: (String)->Unit = {}): File {
   initialize(context)

@@ -156,6 +156,14 @@ data class VideoEntry(
     val uri: String,
     val title: String,
     val subtitles: List<VideoSubtitle> = emptyList(),
+    /**
+     * Header HTTP yang diminta sumbernya (mis. Referer/User-Agent) untuk pemutaran langsung dari
+     * pencarian. Kosong untuk berkas lokal.
+     */
+    val headers: Map<String, String> = emptyMap(),
+    /** Tautan audio terpisah untuk sumber DASH (umum di YouTube); null bila berkas sudah utuh. */
+    val audioUri: String? = null,
+    val audioHeaders: Map<String, String> = emptyMap(),
 ) {
     val displayTitle: String get() = title.trim().ifBlank { "Video" }
 }
@@ -182,6 +190,12 @@ object VideoPlayback {
     /** Panel antrean video memakai 76% lebar layar, tetapi tidak lebih dari 320 dp. */
     const val QUEUE_PANEL_FRACTION = 0.76f
     const val QUEUE_PANEL_MAX_DP = 320f
+
+    /**
+     * URI jaringan tidak menyimpan posisi tonton: tautan media sementara dari yt-dlp kedaluwarsa,
+     * sehingga shortcut "video terakhir" tidak boleh mencoba memutarnya lagi di lain waktu.
+     */
+    fun isRemote(uri: String): Boolean = uri.startsWith("http://") || uri.startsWith("https://")
 
     /** Lebar panel antrean dalam dp; dipisah agar batas lanskap bisa diuji tanpa UI. */
     fun queuePanelWidthDp(containerDp: Float): Float =

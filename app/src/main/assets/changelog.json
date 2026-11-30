@@ -1,5 +1,15 @@
 [
  {
+  "versionCode": 105,
+  "versionName": "1.1.90",
+  "highlights": [
+   "Pemutaran langsung dari hasil pencarian kini memakai pemutar video TubeFlow, lengkap dengan kontrol, gestur, kecepatan, subtitle, dan mode PiP.",
+   "Video YouTube tetap dapat diputar streaming walau sumber mengirim video dan audio terpisah, dan format diarahkan ke H.264/MP4 agar cocok dengan dekoder perangkat.",
+   "Hasil pencarian YouTube Music tidak lagi memuat halaman album atau channel, sehingga yang diputar selalu video yang Anda pilih, bukan trek lain.",
+   "Lagu yang sedang berbunyi otomatis dijeda saat Anda memilih Putar sekarang, jadi tidak ada dua suara yang tumpang tindih."
+  ]
+ },
+ {
   "versionCode": 104,
   "versionName": "1.1.89",
   "highlights": [

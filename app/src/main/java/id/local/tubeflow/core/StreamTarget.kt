@@ -3,12 +3,17 @@ package id.local.tubeflow.core
 /**
  * Tautan media yang benar-benar dapat dibuka pemutar untuk pratinjau streaming, beserta header
  * HTTP yang diminta sumbernya (mis. Referer/User-Agent). Tidak ada berkas yang ditulis ke disk.
+ *
+ * [audioUrl] diisi ketika sumber hanya menyediakan video dan audio terpisah (umum di YouTube);
+ * pemutar menggabungkan keduanya tanpa mengunduh berkas.
  */
 data class StreamTarget(
     val url: String,
     val headers: Map<String, String> = emptyMap(),
     val title: String = "Video",
     val durationMs: Long = 0L,
+    val audioUrl: String? = null,
+    val audioHeaders: Map<String, String> = emptyMap(),
 )
 
 /** Status pemutaran langsung dari layar pencarian. */

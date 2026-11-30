@@ -246,6 +246,20 @@ class VideoPlaybackTest {
     }
 
     @Test
+    fun remoteStreamEntryKeepsSourceHeadersAndSkipsResumeTracking() {
+        val entry = VideoEntry(
+            "https://cdn.example/stream.mp4",
+            "Siaran",
+            headers = mapOf("Referer" to "https://example.com"),
+        )
+
+        assertEquals("https://example.com", entry.headers["Referer"])
+        assertTrue(VideoPlayback.isRemote(entry.uri))
+        assertFalse(VideoPlayback.isRemote("content://media/video/1"))
+        assertFalse(VideoPlayback.isRemote("/storage/emulated/0/Download/video.mp4"))
+    }
+
+    @Test
     fun resumeCodecRoundTripsAndDropsExpiredEntries() {
         val now = 2_000_000_000_000L
         val raw = VideoResumeCodec.encode(

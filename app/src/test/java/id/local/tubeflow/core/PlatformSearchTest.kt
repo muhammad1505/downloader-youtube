@@ -68,6 +68,12 @@ class PlatformSearchTest {
     }
 
     @Test
+    fun resultUrlDropsYoutubeMusicBrowsePages() {
+        assertNull(PlatformSearch.resultUrl(SearchPlatform.YOUTUBE_MUSIC, "https://music.youtube.com/browse/MPREb_zp6OjTwHr4b", "MPREb_zp6OjTwHr4b"))
+        assertNull(PlatformSearch.resultUrl(SearchPlatform.YOUTUBE_MUSIC, "https://music.youtube.com/channel/UCw8jIQzB2mdvvo_CVplLxug", "UCw8jIQzB2mdvvo_CVplLxug"))
+    }
+
+    @Test
     fun resultUrlKeepsAllowedPlatformLinks() {
         assertEquals(
             "https://soundcloud.com/artist/track",

@@ -17,6 +17,12 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -323,7 +329,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         closeInternal(savePosition = true)
         attachmentChecked.clear()
         val start = startIndex.coerceIn(entries.indices)
-        val saved = resume.position(entries[start].uri)
+        // Tautan streaming tidak pernah punya posisi lanjut tonton yang masih sah.
+        val saved = if (VideoPlayback.isRemote(entries[start].uri)) null else resume.position(entries[start].uri)
         val startPosition = if (VideoPlayback.shouldResume(saved, 0)) saved ?: 0 else 0
         softwareFallbackUsed = false
         stallRecoveries = 0
@@ -351,6 +358,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
 
     @Suppress("SuspiciousIndentation")
     private fun rememberLast(entry: VideoEntry) {
+        // Shortcut "video terakhir" hanya untuk berkas yang benar-benar tersimpan di perangkat.
+        if (VideoPlayback.isRemote(entry.uri)) return
         lastSession.edit {
             putString(KEY_LAST_URI, entry.uri)
             putString(KEY_LAST_TITLE, entry.title)
@@ -394,6 +403,18 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         val stored = VideoExternalSubtitleCodec.decode(preferences.getString(externalKey(entry.uri), null))
         if (stored.isEmpty()) return entry
         return entry.copy(subtitles = (entry.subtitles + stored).distinctBy { it.uri })
+    }
+
+    /** Sumber data HTTP yang membawa header sumber; berkas lokal memakai jalur default. */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun dataSource(headers: Map<String, String>): androidx.media3.datasource.DataSource.Factory {
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent(headers["User-Agent"] ?: Util.getUserAgent(getApplication(), "TubeFlow"))
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15_000)
+            .setReadTimeoutMs(20_000)
+        if (headers.isNotEmpty()) http.setDefaultRequestProperties(headers)
+        return DefaultDataSource.Factory(getApplication(), http)
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
@@ -452,7 +473,14 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             ) {
                 _state.value.subtitleDelayMs * 1000L
             }
-            val exo = ExoPlayer.Builder(getApplication(), renderers).build().apply {
+            // Streaming langsung dari pencarian membawa header HTTP sumber (Referer/User-Agent).
+            // Sesi ini selalu satu item, jadi header item pertama dipakai untuk pemutar.
+            val headers = entries.firstOrNull { it.headers.isNotEmpty() }?.headers.orEmpty()
+            val builder = ExoPlayer.Builder(getApplication(), renderers)
+            if (headers.isNotEmpty()) {
+                builder.setMediaSourceFactory(DefaultMediaSourceFactory(dataSource(headers)))
+            }
+            val exo = builder.build().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(C.USAGE_MEDIA)
@@ -480,7 +508,18 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             if (mode != DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER) {
                 applyVideoEffects(exo, preferences.enhance)
             }
-            exo.setMediaItems(entries.map(::mediaItem), start, startPosition)
+            // Sumber DASH (YouTube) mengirim video dan audio sebagai dua tautan terpisah.
+            // Keduanya digabung di pemutar tanpa menulis berkas apa pun.
+            val split = entries.singleOrNull()?.takeIf { !it.audioUri.isNullOrBlank() }
+            if (split != null) {
+                val video = ProgressiveMediaSource.Factory(dataSource(split.headers))
+                    .createMediaSource(mediaItem(split))
+                val audio = ProgressiveMediaSource.Factory(dataSource(split.audioHeaders))
+                    .createMediaSource(androidx.media3.common.MediaItem.fromUri(split.audioUri!!))
+                exo.setMediaSource(MergingMediaSource(video, audio), startPosition)
+            } else {
+                exo.setMediaItems(entries.map(::mediaItem), start, startPosition)
+            }
             exo.prepare()
             exo.playWhenReady = startPlaying
             startTicker()
@@ -985,6 +1024,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private fun saveNow() {
         val exo = player ?: return
         val uri = currentUri ?: return
+        if (VideoPlayback.isRemote(uri)) return
         val duration = exo.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: lastDurationMs
         val position = VideoPlayback.reopenPosition(_state.value.positionMs, exo.currentPosition)
         resume.save(uri, position, duration)
