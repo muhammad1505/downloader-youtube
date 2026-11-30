@@ -80,7 +80,9 @@ object PlatformSearch {
         val candidate = rawUrl.trim()
         // Pencarian YouTube Music juga mengembalikan halaman album, artis, dan channel. Baris itu
         // bukan video: memutarnya akan membuka trek lain dari daftar tersebut.
-        if (platform == SearchPlatform.YOUTUBE_MUSIC && !isWatchPage(candidate)) return null
+        if (platform == SearchPlatform.YOUTUBE_MUSIC &&
+            candidate.startsWith("https://") && !isWatchPage(candidate)
+        ) return null
         if (candidate.startsWith("https://") && Selection.validUrl(candidate)) return candidate
         // Tautan yang ada tetapi ditolak allowlist tidak boleh diganti diam-diam; hanya entri tanpa
         // tautan yang boleh dibentuk ulang dari ID YouTube.
