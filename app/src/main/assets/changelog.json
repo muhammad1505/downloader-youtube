@@ -1,5 +1,15 @@
 [
  {
+  "versionCode": 104,
+  "versionName": "1.1.89",
+  "highlights": [
+   "Pencarian kini mencakup enam platform: YouTube, YouTube Music, SoundCloud, Bilibili, Dailymotion, dan NicoNico, jadi tidak semua pencarian berakhir di YouTube.",
+   "Hasil pencarian bisa langsung diputar streaming tanpa mengunduh, diantrekan sebagai video terbaik atau MP3 320, atau dibuka di tab Download untuk memilih format sendiri.",
+   "Aplikasi bisa memperbarui dirinya: memeriksa rilis resmi, mengunduh APK bertanda tangan, memverifikasi SHA-256, lalu membuka pemasang Android.",
+   "Pembacaan tautan lebih cepat karena mesin dipanaskan saat aplikasi dibuka dan daftar subtitle hanya diminta untuk sumber yang benar-benar membutuhkannya."
+  ]
+ },
+ {
   "versionCode": 103,
   "versionName": "1.1.88",
   "highlights": [
