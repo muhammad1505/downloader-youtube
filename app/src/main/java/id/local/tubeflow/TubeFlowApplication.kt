@@ -3,6 +3,7 @@ package id.local.tubeflow
 import android.app.Application
 import id.local.tubeflow.core.AppLog
 import id.local.tubeflow.core.HeadsetAutoPlayMonitor
+import kotlinx.coroutines.launch
 
 /** Titik awal log aplikasi dan penangkap crash sebelum Activity atau worker mana pun berjalan. */
 class TubeFlowApplication : Application() {
@@ -17,5 +18,13 @@ class TubeFlowApplication : Application() {
         // auto-play headset kabel berhenti begitu UI ditutup meski proses masih berjalan.
         runCatching { HeadsetAutoPlayMonitor.start(this) }
             .onFailure { android.util.Log.e("TubeFlow", "Pemantau headset gagal dipasang.", it) }
+        // Pemanasan mesin: Python + yt-dlp butuh beberapa detik saat pertama kali dipakai.
+        // Menyiapkannya di latar belakang setelah UI tampil membuat inspeksi tautan pertama
+        // tidak lagi menunggu inisialisasi penuh.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            kotlinx.coroutines.delay(1_200)
+            runCatching { id.local.tubeflow.core.Engine.initialize(this@TubeFlowApplication) }
+                .onFailure { android.util.Log.w("TubeFlow", "Pemanasan mesin gagal.", it) }
+        }
     }
 }

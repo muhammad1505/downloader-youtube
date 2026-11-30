@@ -814,6 +814,48 @@ fun SettingsScreen(
                 icon = Icons.Outlined.NewReleases, emphasis = ActionEmphasis.Quiet, fillWidth = true)
         }
 
+        // Pembaruan APK dari halaman rilis resmi: unduh, verifikasi hash, lalu serahkan ke
+        // pemasang Android. Tidak ada pemeriksaan otomatis di sini; cek latar belakang berjalan
+        // sekali saat aplikasi dibuka agar tidak memakan kuota setiap layar dibuka.
+        if (section == "about") {
+            var update by androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf<id.local.tubeflow.core.AppUpdate?>(null)
+            }
+            var checking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            var checked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            Panel(title = "Pembaruan aplikasi") {
+                Text(
+                    when {
+                        checking -> "Memeriksa rilis terbaru…"
+                        update != null -> "Versi ${update!!.version} tersedia untuk dipasang."
+                        checked -> "TubeFlow sudah memakai versi terbaru."
+                        else -> "Periksa rilis resmi lalu pasang APK bertanda tangan tanpa membuka browser."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ActionButton(
+                    if (update != null) "Pasang pembaruan" else "Periksa pembaruan",
+                    onClick = {
+                        if (update == null) {
+                            smartScope.launch {
+                                checking = true
+                                update = id.local.tubeflow.core.AppUpdate.check()
+                                checking = false
+                                checked = true
+                            }
+                        }
+                    },
+                    icon = Icons.Outlined.Refresh,
+                    emphasis = ActionEmphasis.Quiet,
+                    fillWidth = true,
+                )
+            }
+            update?.let { candidate ->
+                UpdatePromptDialog(candidate) { update = null }
+            }
+        }
+
         if (section == null || section == "about") {
             Text(
                 "Semua proses berjalan di perangkat ini. Hormati hak cipta dan ketentuan platform sumber.",

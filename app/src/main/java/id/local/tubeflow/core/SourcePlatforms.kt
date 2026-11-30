@@ -16,6 +16,7 @@ object SourcePlatforms {
         SourcePlatform("x", "X", setOf("x.com", "twitter.com"), "x"),
         SourcePlatform("vimeo", "Vimeo", setOf("vimeo.com"), "video"),
         SourcePlatform("dailymotion", "Dailymotion", setOf("dailymotion.com", "dai.ly"), "video"),
+        SourcePlatform("nicovideo", "NicoNico", setOf("nicovideo.jp", "nico.ms"), "video"),
         SourcePlatform("twitch", "Twitch", setOf("twitch.tv"), "game"),
         SourcePlatform("reddit", "Reddit", setOf("reddit.com", "redd.it")),
         SourcePlatform("pinterest", "Pinterest", setOf("pinterest.com", "pin.it")),

@@ -3,7 +3,8 @@ package id.local.tubeflow.core
 /**
  * Platform yang bisa dicari langsung lewat engine. Hanya extractor yang benar-benar punya jalur
  * pencarian yang dipakai: `ytsearch` (YouTube), halaman pencarian YouTube Music, `scsearch`
- * (SoundCloud), dan `bilisearch` (Bilibili). Platform lain tetap bisa diunduh lewat tautan.
+ * (SoundCloud), `bilisearch` (Bilibili), halaman pencarian Dailymotion, dan `nicosearch`
+ * (NicoNico). Platform tanpa extractor pencarian tetap bisa diunduh lewat tautan.
  *
  * `id` sengaja sama dengan [SourcePlatforms] supaya label dan ikon memakai registry yang sama.
  */
@@ -11,7 +12,9 @@ enum class SearchPlatform(val id: String) {
     YOUTUBE("youtube"),
     YOUTUBE_MUSIC("youtube_music"),
     SOUNDCLOUD("soundcloud"),
-    BILIBILI("bilibili");
+    BILIBILI("bilibili"),
+    DAILYMOTION("dailymotion"),
+    NICONICO("nicovideo");
 
     val label: String get() = SourcePlatforms.fromId(id).label
 
@@ -55,6 +58,9 @@ object PlatformSearch {
             SearchPlatform.YOUTUBE_MUSIC -> "https://music.youtube.com/search?q=${encode(keyword)}"
             SearchPlatform.SOUNDCLOUD -> "scsearch$count:$keyword"
             SearchPlatform.BILIBILI -> "bilisearch$count:$keyword"
+            // Dailymotion tidak punya kunci `xxxsearch`; extractornya membaca halaman /search/<kata>/videos.
+            SearchPlatform.DAILYMOTION -> "https://www.dailymotion.com/search/${encode(keyword)}/videos"
+            SearchPlatform.NICONICO -> "nicosearch$count:$keyword"
         }
     }
 

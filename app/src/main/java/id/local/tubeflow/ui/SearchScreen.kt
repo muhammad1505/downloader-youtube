@@ -48,6 +48,7 @@ fun SearchScreen(
     onClose: () -> Unit,
     onPick: (String) -> Unit,
     onDownload: (VideoMetadata, MediaMode) -> Unit,
+    onPlay: (VideoMetadata) -> Unit,
 ) {
     var keyword by rememberSaveable { mutableStateOf(state.query) }
     BackHandler { onClose() }
@@ -126,7 +127,7 @@ fun SearchScreen(
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
                     items(state.results, key = { it.url }) { result ->
-                        SearchResultRow(result, onPick, onDownload)
+                        SearchResultRow(result, onPick, onDownload, onPlay)
                     }
                 }
             }
@@ -139,6 +140,7 @@ private fun SearchResultRow(
     result: VideoMetadata,
     onPick: (String) -> Unit,
     onDownload: (VideoMetadata, MediaMode) -> Unit,
+    onPlay: (VideoMetadata) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
@@ -190,6 +192,10 @@ private fun SearchResultRow(
                     Icon(Icons.Outlined.MoreVert, "Pilihan unduhan ${result.title}")
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Putar sekarang") },
+                        onClick = { menuOpen = false; onPlay(result) },
+                    )
                     DropdownMenuItem(
                         text = { Text("Unduh video · terbaik") },
                         onClick = { menuOpen = false; onDownload(result, MediaMode.VIDEO) },

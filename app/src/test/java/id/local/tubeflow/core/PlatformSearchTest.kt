@@ -28,6 +28,33 @@ class PlatformSearchTest {
     }
 
     @Test
+    fun targetUsesSearchPageForDailymotionAndPrefixForNicovideo() {
+        val dailymotion = PlatformSearch.target(SearchPlatform.DAILYMOTION, "coldplay live")
+        assertTrue(dailymotion.startsWith("https://www.dailymotion.com/search/"))
+        assertTrue(dailymotion.endsWith("/videos"))
+        assertTrue(dailymotion.contains("coldplay+live"))
+        assertEquals("nicosearch10:coldplay live", PlatformSearch.target(SearchPlatform.NICONICO, "coldplay live", 10))
+    }
+
+    @Test
+    fun resultUrlKeepsDailymotionAndNicovideoLinks() {
+        assertEquals(
+            "https://www.dailymotion.com/video/x8abc12",
+            PlatformSearch.resultUrl(SearchPlatform.DAILYMOTION, "https://www.dailymotion.com/video/x8abc12", "x8abc12"),
+        )
+        assertEquals(
+            "https://www.nicovideo.jp/watch/sm9",
+            PlatformSearch.resultUrl(SearchPlatform.NICONICO, "https://www.nicovideo.jp/watch/sm9", "sm9"),
+        )
+    }
+
+    @Test
+    fun platformLabelsComeFromSourceRegistry() {
+        assertEquals("Dailymotion", SearchPlatform.DAILYMOTION.label)
+        assertEquals("NicoNico", SearchPlatform.NICONICO.label)
+    }
+
+    @Test
     fun targetEncodesKeywordForYoutubeMusicSearchPage() {
         val target = PlatformSearch.target(SearchPlatform.YOUTUBE_MUSIC, "coldplay live")
         assertTrue(target.startsWith("https://music.youtube.com/search?q="))

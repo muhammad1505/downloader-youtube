@@ -82,6 +82,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
     val temporaryUsage by model.temporaryUsage.collectAsStateWithLifecycle()
     val cleaningPartial by model.cleaningPartial.collectAsStateWithLifecycle()
     val searchState by model.search.collectAsStateWithLifecycle()
+    val streamState by model.stream.collectAsStateWithLifecycle()
     val libraryMessage by library.message.collectAsStateWithLifecycle()
     // Antrean dan riwayat kini satu tab Download; Alat adalah tab keempat, Pengaturan tetap di luar bilah bawah.
     val toolsTab = 3
@@ -109,6 +110,15 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
     }
     // Pemeriksaan rilis yt-dlp paling sering sekali sehari, bukan setiap kali aplikasi dibuka.
     LaunchedEffect(Unit) { EngineUpdater.checkIfDue(context) }
+    // Pembaruan aplikasi: cek latar belakang paling sering dua kali sehari. Rilis yang lebih
+    // baru ditawarkan sekali lewat dialog; pengguna tetap memutuskan kapan memasang.
+    var availableUpdate by remember { mutableStateOf<id.local.tubeflow.core.AppUpdate?>(null) }
+    LaunchedEffect(Unit) {
+        if (id.local.tubeflow.core.AppUpdate.shouldCheck(context)) {
+            id.local.tubeflow.core.AppUpdate.markChecked(context)
+            availableUpdate = id.local.tubeflow.core.AppUpdate.check()
+        }
+    }
     val screenState = rememberSaveableStateHolder()
     // Dialog waktu lirik dari Riwayat dihost di sini karena butuh item katalog yang tertaut.
     var lyricTiming by remember { mutableStateOf<MediaItem?>(null) }
@@ -690,7 +700,11 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
                 tab = 1
             }
         },
+        onPlay = model::playStream,
     )
+    if (streamState.busy || streamState.error != null || streamState.target != null) {
+        StreamPreviewDialog(streamState) { model.closeStream() }
+    }
     VideoPlayerScreen(video)
     }
     // "Apa yang baru" muncul sekali per versi: hanya bila versi berjalan lebih baru dari yang
@@ -701,6 +715,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
             releaseNotes = null
         }
     }
+    availableUpdate?.let { update -> UpdatePromptDialog(update) { availableUpdate = null } }
 }
 
 /**

@@ -293,6 +293,37 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
   searchJob?.cancel(); searchJob=null
   _search.value=_search.value.copy(busy=false,phase=null)
  }
+ private val _stream=MutableStateFlow(StreamState())
+ val stream: StateFlow<StreamState> = _stream.asStateFlow()
+ private var streamJob: Job?=null
+ private var streamToken: String?=null
+ /**
+  * Menyiapkan satu tautan media untuk diputar langsung dari layar pencarian. Tidak ada job
+  * unduhan atau berkas yang dibuat; sesi pemutar dilepas saat dialog ditutup.
+  */
+ fun playStream(result: VideoMetadata) {
+  closeStream()
+  val token=UUID.randomUUID().toString()
+  streamToken=token
+  _stream.value=StreamState(busy=true)
+  streamJob=viewModelScope.launch {
+   try {
+    val target=Engine.streamTarget(getApplication(),result.url,token)
+    if (streamToken != token) return@launch
+    _stream.value=StreamState(target=target)
+    AppLog.info(LogCategory.PLAYER, "Pemutaran langsung disiapkan (${SourcePlatforms.fromUrl(result.url).label}).")
+   } catch(cancelled: CancellationException) { throw cancelled }
+   catch(error: Exception) {
+    AppLog.error(LogCategory.PLAYER, "Pemutaran langsung gagal disiapkan.", error)
+    if (streamToken == token) _stream.value=StreamState(error=userMessage(error, "Video ini belum dapat diputar langsung."))
+   }
+  }
+ }
+ fun closeStream() {
+  streamToken?.let(Engine::cancel); streamJob?.cancel()
+  streamToken=null; streamJob=null
+  _stream.value=StreamState()
+ }
  /**
   * Pratinjau link Spotify: metadata track + kandidat video YouTube. State terpisah dari inspeksi
   * engine karena link Spotify tidak pernah masuk ke yt-dlp; sumber audionya selalu YouTube.

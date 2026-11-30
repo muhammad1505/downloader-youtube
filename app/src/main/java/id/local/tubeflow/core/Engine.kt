@@ -180,7 +180,14 @@ object Engine {
   // `--write-subs` diminta walau tidak ada yang ditulis (mode --skip-download): extractor yang membaca
   // subtitle lewat extract_subtitles() — BiliIntl/Bstation, antara lain — hanya mengisi daftar subtitle
   // di JSON dump bila subtitle diminta. Tanpa flag ini Bstation selalu tampak "tanpa subtitle".
-  val request = YoutubeDLRequest(url.trim()).addOption("--ignore-config").addOption("--no-colors").addOption("--no-playlist").addOption("--skip-download").addOption("--dump-single-json").addOption("--write-subs").addOption("--socket-timeout", 20)
+  val request = YoutubeDLRequest(url.trim()).addOption("--ignore-config").addOption("--no-colors").addOption("--no-playlist").addOption("--skip-download").addOption("--dump-single-json").addOption("--socket-timeout", 15)
+  // `--write-subs` hanya dibutuhkan extractor yang mengisi daftar subtitle lewat extract_subtitles()
+  // (Bstation/BiliIntl). YouTube sudah membawa daftar subtitle di JSON, jadi flag ini dilewati
+  // untuk host lain agar inspeksi tidak menambah permintaan yang tidak terpakai.
+  val host = runCatching { java.net.URI(url.trim()).host?.lowercase() }.getOrNull().orEmpty()
+  if (BstationUrls.isHost(host) || host == "bilibili.com" || host.endsWith(".bilibili.com")) {
+   request.addOption("--write-subs")
+  }
   addThreadsPlugin(context, url, request)
   return JSONObject(execute(request,id,cookieFile(context,url)))
  }
@@ -249,6 +256,31 @@ object Engine {
    val url = PlatformSearch.resultUrl(platform, entry.optString("webpage_url").ifBlank { entry.optString("url") }, entry.optString("id")) ?: return@mapNotNull null
    SourceMetadata.parse(entry, url)
   }
+ }
+ /**
+  * Satu tautan media progresif (video dan audio dalam satu berkas) untuk pemutaran langsung.
+  * Pemutaran memakai sesi ExoPlayer sementara dan tidak menyentuh antrean unduhan maupun katalog.
+  */
+ suspend fun streamTarget(context: Context, url: String, id: String): StreamTarget {
+  require(Selection.validUrl(url)) { "Gunakan tautan video dari platform yang didukung." }
+  initialize(context)
+  val request = YoutubeDLRequest(url.trim()).addOption("--ignore-config").addOption("--no-colors")
+   .addOption("--no-playlist").addOption("--skip-download").addOption("--dump-single-json")
+   .addOption("--format", "b/bv*+ba/w").addOption("--socket-timeout", 15)
+  addThreadsPlugin(context, url, request)
+  val json = JSONObject(execute(request, id, cookieFile(context, url)))
+  val direct = json.optString("url")
+  require(direct.startsWith("https://")) { "Sumber ini tidak menyediakan tautan streaming langsung." }
+  val headers = buildMap {
+   json.optJSONObject("http_headers")?.let { values ->
+    values.keys().forEach { key ->
+     val value = values.optString(key)
+     if (value.isNotBlank()) put(key, value)
+    }
+   }
+  }
+  val durationMs = (json.optDouble("duration", 0.0) * 1000).toLong().coerceAtLeast(0L)
+  return StreamTarget(direct, headers, json.optString("title").ifBlank { "Video" }, durationMs)
  }
  suspend fun download(context: Context, job: DownloadJob, directory: File, skipSubtitles: Boolean = false, callback: (DownloadProgress)->Unit, resumeNotice: (String)->Unit = {}, processingNotice: (String)->Unit = {}): File {
   initialize(context)
