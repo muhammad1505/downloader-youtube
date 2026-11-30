@@ -112,7 +112,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
     LaunchedEffect(Unit) { EngineUpdater.checkIfDue(context) }
     // Pembaruan aplikasi: cek latar belakang paling sering dua kali sehari. Rilis yang lebih
     // baru ditawarkan sekali lewat dialog; pengguna tetap memutuskan kapan memasang.
-    var availableUpdate by remember { mutableStateOf<id.local.tubeflow.core.AppUpdate?>(null) }
+    var availableUpdate by remember { mutableStateOf<id.local.tubeflow.core.AppRelease?>(null) }
     LaunchedEffect(Unit) {
         if (id.local.tubeflow.core.AppUpdate.shouldCheck(context)) {
             id.local.tubeflow.core.AppUpdate.markChecked(context)

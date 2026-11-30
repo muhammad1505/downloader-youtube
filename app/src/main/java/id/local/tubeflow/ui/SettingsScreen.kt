@@ -819,7 +819,7 @@ fun SettingsScreen(
         // sekali saat aplikasi dibuka agar tidak memakan kuota setiap layar dibuka.
         if (section == "about") {
             var update by androidx.compose.runtime.remember {
-                androidx.compose.runtime.mutableStateOf<id.local.tubeflow.core.AppUpdate?>(null)
+                androidx.compose.runtime.mutableStateOf<id.local.tubeflow.core.AppRelease?>(null)
             }
             var checking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             var checked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
