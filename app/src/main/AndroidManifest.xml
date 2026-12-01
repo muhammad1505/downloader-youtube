@@ -9,6 +9,9 @@
      tools:ignore="ForegroundServicesPolicy" />
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+ <!-- Service senyap penjaga auto-play headset (lihat HeadsetWatchService). -->
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+ <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
  <uses-permission android:name="android.permission.WAKE_LOCK"/>
  <!-- Pengecualian baterai TIDAK diminta lewat izin langsung: panduan membuka Info aplikasi.
       Izin REQUEST_IGNORE_BATTERY_OPTIMIZATIONS sengaja tidak dideklarasikan karena dibatasi
@@ -73,6 +76,16 @@
   </provider>
   <service android:name="androidx.work.impl.foreground.SystemForegroundService" android:foregroundServiceType="dataSync" android:exported="false" tools:node="merge"/>
   <service android:name=".core.PlaybackService" android:foregroundServiceType="mediaPlayback" android:exported="false"/>
+  <!-- Menjaga deteksi headset kabel saat proses belum berjalan (Android memblokir HEADSET_PLUG
+       ke receiver manifest); hanya notifikasi senyap, tanpa wake lock. -->
+  <service android:name=".core.HeadsetWatchService" android:foregroundServiceType="specialUse" android:exported="false">
+   <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="auto-play headset"/>
+  </service>
+  <receiver android:name=".core.BootAutoPlayReceiver" android:exported="true">
+   <intent-filter>
+    <action android:name="android.intent.action.BOOT_COMPLETED"/>
+   </intent-filter>
+  </receiver>
   <!-- Aksi play/pause di jendela Picture-in-Picture video; hanya PendingIntent aplikasi ini. -->
   <receiver android:name=".core.VideoPipReceiver" android:exported="false"/>
   <receiver android:name=".core.HeadsetAutoPlayReceiver" android:exported="true">

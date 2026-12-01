@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 106,
+  "versionName": "1.1.91",
+  "highlights": [
+   "Auto-play headset kabel kini tetap siap walau aplikasi sudah tertutup: TubeFlow menampilkan satu notifikasi senyap agar Android tetap mengirim sinyal sambungan headset.",
+   "Pemantau latar dapat dimatikan kapan saja di Pengaturan → Pemutaran bila Anda tidak ingin notifikasi tambahan tersebut.",
+   "Pemantau headset dinyalakan lagi otomatis setelah ponsel menyala, sejalan dengan izin autostart dan latar belakang yang sudah Anda berikan."
+  ]
+ },
+ {
   "versionCode": 105,
   "versionName": "1.1.90",
   "highlights": [

@@ -3,6 +3,8 @@ package id.local.tubeflow
 import android.app.Application
 import id.local.tubeflow.core.AppLog
 import id.local.tubeflow.core.HeadsetAutoPlayMonitor
+import id.local.tubeflow.core.HeadsetWatchService
+import id.local.tubeflow.core.SettingsStore
 import kotlinx.coroutines.launch
 
 /** Titik awal log aplikasi dan penangkap crash sebelum Activity atau worker mana pun berjalan. */
@@ -18,6 +20,10 @@ class TubeFlowApplication : Application() {
         // auto-play headset kabel berhenti begitu UI ditutup meski proses masih berjalan.
         runCatching { HeadsetAutoPlayMonitor.start(this) }
             .onFailure { android.util.Log.e("TubeFlow", "Pemantau headset gagal dipasang.", it) }
+        // Android tidak mengirim ACTION_HEADSET_PLUG ke aplikasi yang prosesnya sudah mati, jadi
+        // pemantau hanya hidup bila proses dipertahankan lewat service senyap ini.
+        runCatching { if (SettingsStore.headsetWatchEnabled(this)) HeadsetWatchService.start(this) }
+            .onFailure { android.util.Log.e("TubeFlow", "Pemantau headset latar gagal dinyalakan.", it) }
         // Pemanasan mesin: Python + yt-dlp butuh beberapa detik saat pertama kali dipakai.
         // Menyiapkannya di latar belakang setelah UI tampil membuat inspeksi tautan pertama
         // tidak lagi menunggu inisialisasi penuh.

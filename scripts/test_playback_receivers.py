@@ -26,6 +26,22 @@ class PlaybackReceiversTest(unittest.TestCase):
             'android.intent.action.HEADSET_PLUG',
         }, actions)
 
+    def test_headset_watch_service_keeps_process_alive_without_extra_permissions(self):
+        service = next(s for s in self.application.findall('service')
+                       if s.get(ANDROID + 'name') == '.core.HeadsetWatchService')
+        self.assertEqual('false', service.get(ANDROID + 'exported'))
+        self.assertEqual('specialUse', service.get(ANDROID + 'foregroundServiceType'))
+        manifest = ET.parse(ROOT / 'app/src/main/AndroidManifest.xml').getroot()
+        permissions = {p.get(ANDROID + 'name') for p in manifest.findall('uses-permission')}
+        self.assertIn('android.permission.FOREGROUND_SERVICE_SPECIAL_USE', permissions)
+
+    def test_boot_receiver_only_listens_for_boot_completed(self):
+        receiver = next(r for r in self.application.findall('receiver')
+                        if r.get(ANDROID + 'name') == '.core.BootAutoPlayReceiver')
+        self.assertEqual('true', receiver.get(ANDROID + 'exported'))
+        actions = {a.get(ANDROID + 'name') for a in receiver.findall('intent-filter/action')}
+        self.assertEqual({'android.intent.action.BOOT_COMPLETED'}, actions)
+
     def test_playback_service_remains_private(self):
         service = next(s for s in self.application.findall('service')
                        if s.get(ANDROID + 'name') == '.core.PlaybackService')

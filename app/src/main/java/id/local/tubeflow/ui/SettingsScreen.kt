@@ -420,6 +420,12 @@ fun SettingsScreen(
                 onCheckedChange = { SettingsStore.setResumeAfterInterruption(context, it) },
                 modifier = Modifier.semantics { contentDescription = resumeLabel },
             )
+            ToggleRow(
+                title = "Auto-play headset saat aplikasi tertutup",
+                description = "Android tidak mengirim sinyal colokan headset kabel ke aplikasi yang sudah ditutup. TubeFlow menampilkan satu notifikasi senyap agar tetap siap memutar musik saat headset tersambung; matikan bila tidak diperlukan.",
+                checked = SettingsStore.headsetWatch,
+                onCheckedChange = { SettingsStore.setHeadsetWatch(context, it) },
+            )
             HorizontalDivider()
             // Status izin dibaca ulang saat layar kembali aktif: pengguna memberikannya di setelan sistem.
             var alertsAllowed by remember {

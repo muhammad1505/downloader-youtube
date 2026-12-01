@@ -47,6 +47,25 @@ object SettingsStore {
         PlayerViewModel.active?.setInterruptionResume(enabled)
     }
 
+    /**
+     * Jaga proses tetap hidup agar headset kabel terdeteksi saat aplikasi tertutup. Android tidak
+     * mengirim ACTION_HEADSET_PLUG ke receiver manifest, jadi satu-satunya cara andal adalah
+     * foreground service senyap ([HeadsetWatchService]).
+     */
+    var headsetWatch by mutableStateOf(true); private set
+
+    fun headsetWatchEnabled(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .getBoolean("headset_watch", true)
+
+    fun setHeadsetWatch(context: Context, enabled: Boolean) {
+        if (headsetWatch == enabled) return
+        headsetWatch = enabled
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .edit { putBoolean("headset_watch", enabled) }
+        if (enabled) HeadsetWatchService.start(context) else HeadsetWatchService.stop(context)
+    }
+
     /** Tahan notifikasi aplikasi lain selama video penuh lewat filter interupsi (Jangan Ganggu). */
     var hideAlertsWhileWatching by mutableStateOf(false); private set
 
@@ -128,6 +147,7 @@ object SettingsStore {
             ?.takeIf { it in setOf(PlaybackPolicy.SYSTEM, PlaybackPolicy.ON, PlaybackPolicy.OFF) } ?: PlaybackPolicy.SYSTEM
         PlaybackPower.initialize(context)
         resumeAfterInterruption = prefs.getBoolean("resume_interruption", true)
+        headsetWatch = prefs.getBoolean("headset_watch", true)
         hideAlertsWhileWatching = prefs.getBoolean("hide_alerts_watching", false)
         autoRename = prefs.getBoolean("smart_rename", true)
         autoTag = prefs.getBoolean("smart_tag", true)
