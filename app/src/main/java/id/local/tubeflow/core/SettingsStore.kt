@@ -52,11 +52,11 @@ object SettingsStore {
      * mengirim ACTION_HEADSET_PLUG ke receiver manifest, jadi satu-satunya cara andal adalah
      * foreground service senyap ([HeadsetWatchService]).
      */
-    var headsetWatch by mutableStateOf(true); private set
+    var headsetWatch by mutableStateOf(false); private set
 
     fun headsetWatchEnabled(context: Context): Boolean =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .getBoolean("headset_watch", true)
+            .getBoolean("headset_watch", false)
 
     fun setHeadsetWatch(context: Context, enabled: Boolean) {
         if (headsetWatch == enabled) return
@@ -147,7 +147,7 @@ object SettingsStore {
             ?.takeIf { it in setOf(PlaybackPolicy.SYSTEM, PlaybackPolicy.ON, PlaybackPolicy.OFF) } ?: PlaybackPolicy.SYSTEM
         PlaybackPower.initialize(context)
         resumeAfterInterruption = prefs.getBoolean("resume_interruption", true)
-        headsetWatch = prefs.getBoolean("headset_watch", true)
+        headsetWatch = prefs.getBoolean("headset_watch", false)
         hideAlertsWhileWatching = prefs.getBoolean("hide_alerts_watching", false)
         autoRename = prefs.getBoolean("smart_rename", true)
         autoTag = prefs.getBoolean("smart_tag", true)

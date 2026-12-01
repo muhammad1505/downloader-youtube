@@ -422,7 +422,7 @@ fun SettingsScreen(
             )
             ToggleRow(
                 title = "Auto-play headset saat aplikasi tertutup",
-                description = "Android tidak mengirim sinyal colokan headset kabel ke aplikasi yang sudah ditutup. TubeFlow menampilkan satu notifikasi senyap agar tetap siap memutar musik saat headset tersambung; matikan bila tidak diperlukan.",
+                description = "Opsional. Android tidak mengirim sinyal colokan headset kabel ke aplikasi yang sudah ditutup; mengaktifkan ini menambah satu notifikasi senyap permanen agar TubeFlow tetap siap. Saat mati, auto-play kabel hanya bekerja selama aplikasi masih berjalan.",
                 checked = SettingsStore.headsetWatch,
                 onCheckedChange = { SettingsStore.setHeadsetWatch(context, it) },
             )

@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 107,
+  "versionName": "1.1.92",
+  "highlights": [
+   "Notifikasi auto-play headset tidak lagi muncul sendiri: pemantau latar sekarang opsional dan mati secara bawaan.",
+   "Bila ingin auto-play headset kabel tetap bekerja setelah aplikasi ditutup, aktifkan sakelarnya di Pengaturan → Pemutaran; tanpa itu, auto-play kabel hanya berjalan selama aplikasi masih terbuka.",
+   "Fitur lain tidak berubah: hasil pencarian tetap diputar di pemutar TubeFlow dan lagu yang berbunyi dijeda saat memilih Putar sekarang."
+  ]
+ },
+ {
   "versionCode": 106,
   "versionName": "1.1.91",
   "highlights": [
