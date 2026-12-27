@@ -3,7 +3,7 @@ android {
  namespace = "id.local.tubeflow"
  compileSdk = 37
  ndkVersion = "27.1.12297006"
- defaultConfig { applicationId = "id.local.tubeflow"; minSdk = 29; targetSdk = 37; versionCode = 109; versionName = "1.1.94" }
+ defaultConfig { applicationId = "id.local.tubeflow"; minSdk = 29; targetSdk = 37; versionCode = 110; versionName = "1.1.95" }
  splits { abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = false } }
  buildFeatures { compose = true; buildConfig = true }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -35,7 +35,9 @@ dependencies {
  implementation(files("libs/ffmpeg-0.18.1-slim16k.aar"))
  implementation("io.coil-kt:coil-compose:2.7.0")
  // Pemutar video dalam aplikasi; pemutar audio tetap memakai MediaPlayer (PlayerViewModel).
- implementation("androidx.media3:media3-exoplayer:1.11.1")
+     implementation("androidx.media3:media3-exoplayer:1.11.1")
+    // HLS dipakai sebagian sumber streaming (mis. SoundCloud); tanpa modul ini preview gagal.
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
  implementation("androidx.media3:media3-ui:1.11.1")
  // Efek warna Smart Enhance (Contrast/HslAdjustment) untuk renderer video.
  implementation("androidx.media3:media3-effect:1.11.1")

@@ -278,16 +278,16 @@ object Engine {
   initialize(context)
   val request = YoutubeDLRequest(url.trim()).addOption("--ignore-config").addOption("--no-colors")
    .addOption("--no-playlist").addOption("--skip-download").addOption("--dump-single-json")
-   // YouTube hanya menyediakan video dan audio terpisah; AVC/MP4A dipilih agar dekoder perangkat
-   // (mis. Realme 3) tidak gagal pada AV1/Opus. Format progresif tetap dipakai bila tersedia.
-   .addOption("--format", "bv*[height<=720][vcodec^=avc1]+ba[acodec^=mp4a]/bv*+ba/b").addOption("--socket-timeout", 15)
+   // Pilih format terbaik lalu batasi ke 720p dengan H.264/AAC agar dekoder perangkat (mis.
+   // Realme 3) tidak gagal pada AV1/Opus. -S tidak pernah menaikkan resolusi di atas batas.
+   .addOption("-f", "bv*+ba/b").addOption("-S", "res:720,vcodec:h264,acodec:aac").addOption("--socket-timeout", 15)
   addThreadsPlugin(context, url, request)
   val json = JSONObject(execute(request, id, cookieFile(context, url)))
   val title = json.optString("title").ifBlank { "Video" }
   val durationMs = (json.optDouble("duration", 0.0) * 1000).toLong().coerceAtLeast(0L)
   val topHeaders = streamHeaders(json)
   val direct = json.optString("url")
-  if (direct.startsWith("https://")) return StreamTarget(direct, topHeaders, title, durationMs)
+  if (direct.startsWith("https://")) return StreamTarget(direct, topHeaders, title, durationMs, sourceUrl = url.trim())
   // Format gabungan diwakili `requested_formats`: satu video, satu audio.
   val parts = json.optJSONArray("requested_formats")?.let { list ->
    (0 until list.length()).mapNotNull { list.optJSONObject(it) }
@@ -305,6 +305,7 @@ object Engine {
     durationMs = durationMs,
     audioUrl = urlOf(audio),
     audioHeaders = topHeaders + streamHeaders(audio),
+    sourceUrl = url.trim(),
    )
   }
   error("Sumber ini tidak menyediakan tautan streaming langsung.")

@@ -727,6 +727,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
                     headers = target.headers,
                     audioUri = target.audioUrl,
                     audioHeaders = target.audioHeaders,
+                    sourceUrl = target.sourceUrl,
                 ),
             ),
             0,

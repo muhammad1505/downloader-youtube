@@ -14,6 +14,8 @@ data class StreamTarget(
     val durationMs: Long = 0L,
     val audioUrl: String? = null,
     val audioHeaders: Map<String, String> = emptyMap(),
+    /** Halaman asal agar tautan sementara bisa diperbarui saat kedaluwarsa (403/410). */
+    val sourceUrl: String? = null,
 )
 
 /** Status pemutaran langsung dari layar pencarian. */

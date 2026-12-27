@@ -17,7 +17,8 @@ class VideoResumeStore(context: Context) {
     fun latestUri(): String? = entries().maxByOrNull { it.value.updatedAt }?.key
 
     fun save(uri: String, positionMs: Long, durationMs: Long) {
-        if (uri.isBlank()) return
+        // Tautan remote sementara tidak pernah disimpan sebagai posisi tonton.
+        if (uri.isBlank() || VideoPlayback.isRemote(uri)) return
         val now = System.currentTimeMillis()
         val current = entries(now).toMutableMap()
         val keep = positionMs >= VideoPlayback.RESUME_MIN_MS &&

@@ -164,6 +164,8 @@ data class VideoEntry(
     /** Tautan audio terpisah untuk sumber DASH (umum di YouTube); null bila berkas sudah utuh. */
     val audioUri: String? = null,
     val audioHeaders: Map<String, String> = emptyMap(),
+    /** Halaman asal tautan streaming untuk memperbarui URL yang kedaluwarsa. */
+    val sourceUrl: String? = null,
 ) {
     val displayTitle: String get() = title.trim().ifBlank { "Video" }
 }

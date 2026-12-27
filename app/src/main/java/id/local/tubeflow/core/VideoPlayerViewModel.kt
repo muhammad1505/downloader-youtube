@@ -22,7 +22,6 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MergingMediaSource
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -115,6 +114,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private var bufferingSince = 0L
     /** Pemulihan otomatis yang sudah dipakai pada episode macet ini. */
     private var stallRecoveries = 0
+    /** Tautan streaming yang kedaluwarsa hanya diperbarui sekali per video. */
+    private var linkRefreshUsed = false
     /** Posisi buffer terakhir dan waktu kapan buffer remote terakhir bertambah. */
     private var stalledBufferedMs = 0L
     private var stalledBufferedAt = 0L
@@ -209,6 +210,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
                 stallRecoveries = 0
                 bufferingSince = 0L
+                linkRefreshUsed = false
             }
             lastPositionMs = position
             lastDurationMs = 0
@@ -280,6 +282,61 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             }
             val entries = current.entries
             val index = if (entries.isEmpty()) 0 else current.index.coerceIn(entries.indices)
+            // Tautan streaming sementara (403/410) bisa diperbarui dari halaman asal, lalu
+            // pemutaran dilanjutkan dari posisi terakhir tanpa memuat ulang layar.
+            val entry = entries.getOrNull(index)
+            if (entry?.sourceUrl != null && !linkRefreshUsed && isExpiredLink(error)) {
+                linkRefreshUsed = true
+                fallbackJob?.cancel()
+                bufferingSince = 0L
+                val startPlaying = player?.playWhenReady ?: current.playing
+                _state.value = _state.value.copy(
+                    playing = false,
+                    buffering = true,
+                    ready = false,
+                    positionMs = position,
+                    error = null,
+                )
+                fallbackJob = viewModelScope.launch {
+                    try {
+                        AppLog.info(LogCategory.PLAYER, "Tautan streaming kedaluwarsa; memperbarui dari sumber.")
+                        val target = Engine.streamTarget(
+                            getApplication(),
+                            entry.sourceUrl,
+                            "stream-refresh-${System.currentTimeMillis()}",
+                        )
+                        if (!_state.value.active) return@launch
+                        val updated = entries.toMutableList().also { list ->
+                            list[index] = entry.copy(
+                                uri = target.url,
+                                headers = target.headers,
+                                audioUri = target.audioUrl,
+                                audioHeaders = target.audioHeaders,
+                                sourceUrl = target.sourceUrl ?: entry.sourceUrl,
+                            )
+                        }
+                        releasePlayer()
+                        openInternal(
+                            entries = updated,
+                            start = index,
+                            startPosition = position,
+                            preferSoftware = false,
+                            startPlaying = startPlaying,
+                        )
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        AppLog.error(LogCategory.PLAYER, "Tautan streaming gagal diperbarui.", failure)
+                        if (_state.value.active) _state.value = _state.value.copy(
+                            playing = false,
+                            buffering = false,
+                            ready = false,
+                            error = "Tautan video kedaluwarsa dan gagal diperbarui. Coba putar lagi.",
+                        )
+                    }
+                }
+                return
+            }
             // Codec yang tidak didukung GPU dicoba sekali lagi dengan FFmpeg/dav1d sebagai
             // dekoder utama. Bila build software juga gagal, error akhir tetap ditampilkan.
             // Mode Perangkat adalah pilihan manual: jangan diam-diam menggantinya; pengguna
@@ -343,6 +400,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         val startPosition = if (VideoPlayback.shouldResume(saved, 0)) saved ?: 0 else 0
         softwareFallbackUsed = false
         stallRecoveries = 0
+        linkRefreshUsed = false
         openInternal(
             entries.map(::withStoredSubtitles),
             start,
@@ -523,9 +581,10 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             // Keduanya digabung di pemutar tanpa menulis berkas apa pun.
             val split = entries.singleOrNull()?.takeIf { !it.audioUri.isNullOrBlank() }
             if (split != null) {
-                val video = ProgressiveMediaSource.Factory(dataSource(split.headers))
+                // DefaultMediaSourceFactory mengenali progresif maupun HLS dari URI/media item.
+                val video = DefaultMediaSourceFactory(dataSource(split.headers))
                     .createMediaSource(mediaItem(split))
-                val audio = ProgressiveMediaSource.Factory(dataSource(split.audioHeaders))
+                val audio = DefaultMediaSourceFactory(dataSource(split.audioHeaders))
                     .createMediaSource(androidx.media3.common.MediaItem.fromUri(split.audioUri!!))
                 exo.setMediaSource(MergingMediaSource(video, audio), startPosition)
             } else {
@@ -958,6 +1017,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         bufferingSince = 0L
         playingSince = 0L
         stallRecoveries = 0
+        linkRefreshUsed = false
         _state.value = preferencesState()
     }
 
@@ -1261,6 +1321,19 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             )
         }
         return builder.build()
+    }
+
+    /** HTTP 403/410 pada URL media streaming menandakan tautan sementara sudah kedaluwarsa. */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun isExpiredLink(error: PlaybackException): Boolean {
+        var cause: Throwable? = error.cause
+        while (cause != null) {
+            if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException &&
+                cause.responseCode in setOf(403, 410)
+            ) return true
+            cause = cause.cause
+        }
+        return false
     }
 
     private fun playbackError(error: PlaybackException): String {

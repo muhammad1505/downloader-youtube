@@ -35,5 +35,22 @@ class PrimaryFixesTest(unittest.TestCase):
         self.assertIn('Jaringan lambat atau terputus', view_model)
 
 
+    def test_streaming_supports_hls_and_safe_format_selector(self):
+        gradle = (ROOT / 'app/build.gradle.kts').read_text(encoding='utf-8')
+        self.assertIn('media3-exoplayer-hls', gradle)
+        engine = read('core/Engine.kt')
+        self.assertIn('"res:720,vcodec:h264,acodec:aac"', engine)
+        self.assertIn('"bv*+ba/b"', engine)
+
+    def test_expired_stream_links_refresh_and_remote_resume_is_rejected(self):
+        stream = read('core/StreamTarget.kt')
+        view_model = read('core/VideoPlayerViewModel.kt')
+        resume = read('core/VideoResumeStore.kt')
+        self.assertIn('val sourceUrl: String? = null', stream)
+        self.assertIn('isExpiredLink', view_model)
+        self.assertIn('Engine.streamTarget(', view_model)
+        self.assertIn('VideoPlayback.isRemote(uri)', resume)
+
+
 if __name__ == '__main__':
     unittest.main()

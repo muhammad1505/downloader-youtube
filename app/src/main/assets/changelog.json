@@ -1,5 +1,15 @@
 [
  {
+  "versionCode": 110,
+  "versionName": "1.1.95",
+  "highlights": [
+   "Pemutar streaming kini mengenali aliran HLS, sehingga pratinjau dari sumber seperti SoundCloud lebih mungkin berhasil diputar.",
+   "Batas kualitas streaming 720p dipilih dengan pemilih format H.264/AAC agar tidak melebihi batas maupun memakai codec yang tidak didukung perangkat.",
+   "Bila tautan streaming kedaluwarsa (HTTP 403/410), TubeFlow mengambil tautan baru dari halaman asal lalu melanjutkan dari posisi terakhir.",
+   "Posisi video streaming remote tidak lagi ikut tersimpan sebagai lanjut tonton."
+  ]
+ },
+ {
   "versionCode": 109,
   "versionName": "1.1.94",
   "highlights": [
