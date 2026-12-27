@@ -3,14 +3,15 @@ android {
  namespace = "id.local.tubeflow"
  compileSdk = 37
  ndkVersion = "27.1.12297006"
- defaultConfig { applicationId = "id.local.tubeflow"; minSdk = 29; targetSdk = 37; versionCode = 110; versionName = "1.1.95" }
+ defaultConfig { applicationId = "id.local.tubeflow"; minSdk = 29; targetSdk = 37; versionCode = 111; versionName = "1.1.96" }
  splits { abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = false } }
  buildFeatures { compose = true; buildConfig = true }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  packaging {
   jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/*.zip.so" }
-  // Dex tidak perlu dimmap langsung dari APK; kompresi menghemat ~3,6 MB.
-  dex { useLegacyPackaging = true }
+  // Dex tidak dikompres agar dapat dimmap langsung dari APK; startup lebih cepat dengan
+  // konsekuensi ukuran APK lebih besar (~3,6 MB).
+  dex { useLegacyPackaging = false }
  }
  val signingValues = listOf("TUBEFLOW_KEYSTORE_PATH", "TUBEFLOW_KEYSTORE_PASSWORD", "TUBEFLOW_KEY_ALIAS", "TUBEFLOW_KEY_PASSWORD").map { System.getenv(it) }
  if (signingValues.all { !it.isNullOrBlank() }) { signingConfigs { create("production") { storeFile = file(signingValues[0]!!); storePassword = signingValues[1]; keyAlias = signingValues[2]; keyPassword = signingValues[3] } } }

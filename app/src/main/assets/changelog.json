@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 111,
+  "versionName": "1.1.96",
+  "highlights": [
+   "Pemulihan sampul dan penjaga antrean kini membaca lebih sedikit data: hanya baris selesai, baris antre, dan status berjalan, sehingga pembaruan progres tidak lagi memicu pembacaan seluruh riwayat.",
+   "Worker antre menunggu sinyal slot kosong alih-alih memeriksa tiap 300 ms, jadi antrean lebih hemat baterai.",
+   "Dex aplikasi tidak lagi dikompres agar dapat dipetakan langsung saat start; startup lebih cepat dengan ukuran APK sedikit lebih besar."
+  ]
+ },
+ {
   "versionCode": 110,
   "versionName": "1.1.95",
   "highlights": [

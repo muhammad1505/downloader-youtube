@@ -201,15 +201,25 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
  // Old history keeps its original title/output; recover artwork from the actual audio, not a guessed URL.
  private val artworkRecovery = viewModelScope.launch(Dispatchers.IO) {
   val attempted=mutableSetOf<String>()
-  dao.observe().collect { rows ->
-   rows.forEach { job ->
-    if (job.platformId.isBlank()) dao.platform(job.id, SourcePlatforms.fromUrl(job.url).id)
-    if (job.state == JobState.COMPLETED && (job.coverPath.isBlank() || !java.io.File(job.coverPath).isFile) && attempted.add(job.id)) {
-     val path=CoverCache.fromMedia(getApplication(),job) ?: CoverCache.fetch(getApplication(),job)
-     if (path != null && dao.recoveredCover(job.id,job.generation,job.outputUri.orEmpty(),path) == 0) java.io.File(path).delete()
+  // Backfill platform hanya untuk baris yang memang belum terisi.
+  launch {
+   dao.observeMissingPlatform()
+    .map { rows -> rows.map { it.id to SourcePlatforms.fromUrl(it.url).id } }
+    .distinctUntilChanged()
+    .collect { rows -> rows.forEach { (id, platform) -> dao.platform(id, platform) } }
+  }
+  // Pemulihan sampul hanya membaca baris selesai dan berhenti memancarkan ulang bila daftar sama.
+  dao.observeCompleted()
+   .map { rows -> rows.filter { it.coverPath.isBlank() || !java.io.File(it.coverPath).isFile } }
+   .distinctUntilChanged()
+   .collect { rows ->
+    rows.forEach { job ->
+     if (attempted.add(job.id)) {
+      val path=CoverCache.fromMedia(getApplication(),job) ?: CoverCache.fetch(getApplication(),job)
+      if (path != null && dao.recoveredCover(job.id,job.generation,job.outputUri.orEmpty(),path) == 0) java.io.File(path).delete()
+     }
     }
    }
-  }
  }
  /**
   * Pencarian lintas platform (YouTube, YouTube Music, SoundCloud, Bilibili). Hasil hanya metadata:
@@ -798,17 +808,18 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
   */
  private suspend fun watchQueue() {
   while (true) {
-   val all = try { dao.observe().first() }
+   // Satu query ringan: hanya baris QUEUED dan status RUNNING, bukan seluruh riwayat.
+   val pending = try { dao.pending() }
    catch (cancelled: CancellationException) { throw cancelled }
    catch (_: Exception) { emptyList() }
-   val waiting = all.filter { it.state == JobState.QUEUED }
+   val waiting = pending.filter { it.state == JobState.QUEUED }
    // Job yang sudah keluar dari QUEUED tidak lagi dihitung agar percobaan berikutnya tetap penuh.
    val ids = waiting.mapTo(mutableSetOf()) { it.id }
    rescheduleAttempts.keys.retainAll(ids)
    queueWaitingSince.keys.retainAll(ids)
    // Jangan menyentuh jadwal QUEUED saat unduhan lain masih berjalan: WorkManager memang boleh
    // menahan job berikutnya sampai kapasitas tersedia.
-   val otherRunning = all.any { it.state == JobState.RUNNING }
+   val otherRunning = pending.any { it.state == JobState.RUNNING }
    if (waiting.isNotEmpty()) withContext(Dispatchers.IO) { waiting.forEach { rescheduleStalled(it, otherRunning) } }
    delay(if (waiting.isEmpty()) 15_000 else 4_000)
   }

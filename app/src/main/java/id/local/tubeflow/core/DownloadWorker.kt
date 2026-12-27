@@ -27,17 +27,23 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
    */
   private val gateLock = Any()
   private var activeWorkers = 0
+  private val slotWaiters = ArrayDeque<CompletableDeferred<Unit>>()
   private suspend fun acquireSlot() {
    while (true) {
     val limit = SettingsStore.maxConcurrent.coerceIn(1, 4)
-    val admitted = synchronized(gateLock) {
-     if (activeWorkers < limit) { activeWorkers++; true } else false
+    val waiter: CompletableDeferred<Unit>? = synchronized(gateLock) {
+     if (activeWorkers < limit) { activeWorkers++; null } else CompletableDeferred<Unit>().also { slotWaiters.addLast(it) }
     }
-    if (admitted) return
-    delay(300)
+    if (waiter == null) return
+    // Tunggu sinyal slot kosong; batas waktu singkat menjaga perubahan maxConcurrent tetap terbaca.
+    withTimeoutOrNull(1_000) { waiter.await() }
+    synchronized(gateLock) { slotWaiters.remove(waiter) }
    }
   }
-  private fun releaseSlot() = synchronized(gateLock) { activeWorkers-- }
+  private fun releaseSlot() = synchronized(gateLock) {
+   activeWorkers--
+   slotWaiters.removeFirstOrNull()?.complete(Unit)
+  }
  }
  /** Menahan unduhan baru sampai karaoke selesai agar pemakaian RAM tidak bertumpuk. */
  private suspend fun awaitKaraoke() {

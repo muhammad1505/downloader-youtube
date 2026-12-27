@@ -39,5 +39,19 @@ class LightOptimizationsTest(unittest.TestCase):
         self.assertNotIn('YouTubeAuth.load(this)', source)
 
 
+    def test_queue_queries_and_slot_signal_are_lightweight(self):
+        dao = read('core/Models.kt')
+        view_model = read('core/DownloadViewModel.kt')
+        worker = read('core/DownloadWorker.kt')
+        gradle = (ROOT / 'app/build.gradle.kts').read_text(encoding='utf-8')
+        self.assertIn('fun observeCompleted()', dao)
+        self.assertIn('fun observeMissingPlatform()', dao)
+        self.assertIn('suspend fun pending()', dao)
+        self.assertIn('dao.pending()', view_model)
+        self.assertIn('slotWaiters', worker)
+        self.assertIn('CompletableDeferred<Unit>', worker)
+        self.assertIn('dex { useLegacyPackaging = false }', gradle)
+
+
 if __name__ == '__main__':
     unittest.main()

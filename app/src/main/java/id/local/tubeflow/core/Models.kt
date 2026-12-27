@@ -169,6 +169,12 @@ class Converters {
 @Dao interface DownloadDao {
  @Query("SELECT COUNT(*) FROM downloads WHERE state IN ('QUEUED','RUNNING')") suspend fun activeCount(): Int
  @Query("SELECT * FROM downloads ORDER BY createdAt DESC") fun observe(): Flow<List<DownloadJob>>
+ /** Hanya baris selesai untuk pemulihan sampul; tidak ikut memancarkan progres unduhan lain. */
+ @Query("SELECT * FROM downloads WHERE state = 'COMPLETED'") fun observeCompleted(): Flow<List<DownloadJob>>
+ /** Baris yang platformId-nya belum terisi; dibutuhkan untuk backfill sekali jalan. */
+ @Query("SELECT * FROM downloads WHERE platformId = ''") fun observeMissingPlatform(): Flow<List<DownloadJob>>
+ /** Satu query ringan untuk penjaga antrean: baris QUEUED dan status RUNNING saja. */
+ @Query("SELECT * FROM downloads WHERE state IN ('QUEUED','RUNNING')") suspend fun pending(): List<DownloadJob>
  @Query("SELECT * FROM downloads WHERE id = :id") suspend fun get(id: String): DownloadJob?
  /** Snapshot baris selesai untuk memetakan ulang URI setelah folder fisik diganti nama. */
  @Query("SELECT * FROM downloads WHERE state = 'COMPLETED'") suspend fun completed(): List<DownloadJob>
