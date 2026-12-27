@@ -14,6 +14,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import id.local.tubeflow.core.AppLog
@@ -54,11 +57,13 @@ class MainActivity : ComponentActivity() {
         SettingsStore.load(this)
         // Filter interupsi yang tertinggal karena proses berhenti saat video masih diputar.
         id.local.tubeflow.core.WatchAlerts.restoreLeftover(this)
-        BstationAuth.load(this)
-        // Sesi YouTube wajib dipulihkan saat aplikasi dibuka. Tanpa ini `YouTubeAuth.session` tetap
-        // null sampai ada unduhan/engine yang memicunya, sehingga akun yang sudah login tampak logout
-        // setiap kali proses aplikasi baru dimulai.
-        YouTubeAuth.load(this)
+        // Sesi login didekripsi di latar: file sesi dibaca dan didekripsi dengan kunci Keystore,
+        // sehingga tidak boleh menahan main thread saat aplikasi dibuka. Sesi YouTube tetap
+        // dipulihkan otomatis karena propertinya berupa state Compose yang memicu UI saat siap.
+        lifecycleScope.launch(Dispatchers.IO) {
+            BstationAuth.load(applicationContext)
+            YouTubeAuth.load(applicationContext)
+        }
         val model = ViewModelProvider(this)[DownloadViewModel::class.java]
         val library = ViewModelProvider(this)[id.local.tubeflow.core.MediaLibraryViewModel::class.java]
         player = PlayerViewModel.obtain(application)

@@ -52,7 +52,10 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player: PlayerViewModel, karaoke: KaraokeViewModel, video: VideoPlayerViewModel, incomingUrl: String, requestNotifications: () -> Unit = {}, navigation: AppNavigationRequest? = null, incomingMedia: IncomingMedia? = null, onMediaHandled: () -> Unit = {}, onNavigationHandled: (String) -> Unit = {}, incomingUrlId: Long = 0L) {
-    val playback by player.state.collectAsStateWithLifecycle()
+    // Akar UI hanya mengikuti trek aktif; posisi yang berubah beberapa kali per detik dibaca di
+    // komponen pemutar sendiri agar seluruh layar tidak digambar ulang terus-menerus.
+    val playbackState = player.state.collectAsStateWithLifecycle()
+    val playbackTrack by remember { derivedStateOf { playbackState.value.track } }
     var fullPlayer by rememberSaveable { mutableStateOf(false) }
     var previousTab by rememberSaveable { mutableIntStateOf(1) }
     val jobs by model.jobs.collectAsStateWithLifecycle()
@@ -250,8 +253,8 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
     BackHandler(enabled=tab == settingsTab && !fullPlayer) {
         if (settingsSection != null) settingsSection = null else tab = previousTab
     }
-    LaunchedEffect(playback.track) { if (playback.track == null) fullPlayer=false else requestNotifications() }
-    val accentCover=playback.track?.cover?.takeIf { it.isNotBlank() }
+    LaunchedEffect(playbackTrack) { if (playbackTrack == null) fullPlayer=false else requestNotifications() }
+    val accentCover=playbackTrack?.cover?.takeIf { it.isNotBlank() }
         ?: jobs.firstOrNull { it.state == JobState.COMPLETED && it.coverPath.isNotBlank() }?.coverPath.orEmpty()
     val cyberpunkMode = SettingsStore.themeMode == SettingsStore.MODE_CYBERPUNK
     val transformersMode = SettingsStore.themeMode == SettingsStore.MODE_TRANSFORMERS
@@ -279,7 +282,9 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
         },
         provider = LoginProvider.YOUTUBE,
     )
-    if (fullPlayer && playback.track != null) FullPlayer(playback,player,library,karaoke={ playback.track?.let { karaoke.open(it, playback.positionMs) } }) { fullPlayer=false }
+    if (fullPlayer && playbackTrack != null) FullPlayerHost(playbackState, player, library, onKaraoke = { state ->
+        state.track?.let { karaoke.open(it, state.positionMs) }
+    }) { fullPlayer=false }
     val tabs = listOf("Ringkasan", "Download", "Koleksi", "Alat")
     val icons = listOf(Icons.Outlined.Dashboard, Icons.Outlined.Download, Icons.Outlined.LibraryMusic, Icons.Outlined.Build)
     val showLabels=androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.2f
@@ -385,8 +390,8 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
             val transformers = LocalTransformersTheme.current
             Column {
             if (cyberpunk) HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-            if (playback.track != null) Box(Modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
-                Box(Modifier.widthIn(max=840.dp)) { MiniPlayer(playback,player) { fullPlayer=true } }
+            if (playbackTrack != null) Box(Modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
+                Box(Modifier.widthIn(max=840.dp)) { MiniPlayerHost(playbackState, player) { fullPlayer=true } }
             }
             if (!useRail) {
             if (transformers) {
@@ -739,6 +744,30 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
         }
     }
     availableUpdate?.let { update -> UpdatePromptDialog(update) { availableUpdate = null } }
+}
+
+/** Membaca state pemutar di cakupan sendiri agar posisi tidak memicu ulang layar utama. */
+@Composable
+private fun MiniPlayerHost(
+    state: State<PlayerViewModel.State>,
+    player: PlayerViewModel,
+    expand: () -> Unit,
+) {
+    val playback by state
+    MiniPlayer(playback, player, expand)
+}
+
+/** Sama seperti [MiniPlayerHost]: pemutar penuh boleh mengikuti posisi tiap tick. */
+@Composable
+private fun FullPlayerHost(
+    state: State<PlayerViewModel.State>,
+    player: PlayerViewModel,
+    library: MediaLibraryViewModel,
+    onKaraoke: (PlayerViewModel.State) -> Unit,
+    dismiss: () -> Unit,
+) {
+    val playback by state
+    FullPlayer(playback, player, library, karaoke = { onKaraoke(playback) }, dismiss = dismiss)
 }
 
 /**

@@ -57,7 +57,16 @@ object Engine {
    if(record.extension == "json" && token.matches(Regex("[a-f0-9]{32}"))) signalOwned(record,token)
    record.delete()
   }
+  // File cookie sementara hanya hidup selama satu perintah mesin; sisa dari proses yang
+  // dihentikan sistem dibersihkan saat mesin pertama kali disiapkan di proses ini.
+  cleanupStaleCookies(context)
   assetInstalled=true
+ }
+ private fun cleanupStaleCookies(context: Context) {
+  val prefixes = listOf("tubeflow-youtube-cookies-", "tubeflow-cookies-")
+  context.cacheDir.listFiles()?.forEach { file ->
+   if (file.isFile && file.name.endsWith(".txt") && prefixes.any { file.name.startsWith(it) }) file.delete()
+  }
  }
  private fun engineTarget(context: Context)=File(context.noBackupFilesDir,"youtubedl-android/yt-dlp/yt-dlp-original")
  private fun installEngineFile(context: Context, force: Boolean) {

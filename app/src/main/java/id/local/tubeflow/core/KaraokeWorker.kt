@@ -49,6 +49,9 @@ class KaraokeWorker(context: Context, parameters: WorkerParameters) : CoroutineW
     }
     override suspend fun doWork(): Result = coroutineScope {
         AppLog.info(LogCategory.KARAOKE, "Pemrosesan karaoke dimulai.")
+        // Unduhan baru menunggu sampai proses karaoke selesai agar RAM 4 GB tidak habis dipakai
+        // bersamaan. Penanda ini berlaku selama worker hidup di proses aplikasi.
+        processing = true
         val cancellation = launch(Dispatchers.IO) { try { awaitCancellation() } finally { engine.cancel() } }
         try { withContext(Dispatchers.IO) { lock.withLock {
         val directory = directory(applicationContext, id.toString())
@@ -144,12 +147,15 @@ class KaraokeWorker(context: Context, parameters: WorkerParameters) : CoroutineW
             }
             else directory.listFiles()?.filter { it.name !in setOf("instrumental.flac", "result.json") }?.forEach { it.delete() }
         }
-    } } } finally { cancellation.cancel() }
+    } } } finally { cancellation.cancel(); processing = false }
     }
     companion object {
         const val TAG = "karaoke"
         const val UNIQUE = "karaoke-separation"
         val lock = Mutex()
+        /** True selama satu pekerjaan karaoke berjalan di proses ini. */
+        @Volatile var processing: Boolean = false
+            internal set
         fun root(context: Context) = File(context.noBackupFilesDir, "karaoke-work").apply { mkdirs() }
         fun directory(context: Context, id: String): File {
             require(id.matches(Regex("[a-fA-F0-9-]{36}")))

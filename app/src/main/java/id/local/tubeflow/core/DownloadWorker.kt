@@ -39,6 +39,15 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
   }
   private fun releaseSlot() = synchronized(gateLock) { activeWorkers-- }
  }
+ /** Menahan unduhan baru sampai karaoke selesai agar pemakaian RAM tidak bertumpuk. */
+ private suspend fun awaitKaraoke() {
+  if (!KaraokeWorker.processing) return
+  runCatching { setForeground(foreground(-1, "Menunggu karaoke selesai")) }
+  while (KaraokeWorker.processing) {
+   currentCoroutineContext().ensureActive()
+   delay(500)
+  }
+ }
  private val dao = DownloadDatabase.get(context).downloads()
  override suspend fun getForegroundInfo(): ForegroundInfo = foreground(-1,"Menyiapkan unduhan")
  private fun foreground(progress: Int, text: String): ForegroundInfo {
@@ -66,6 +75,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
   try {
    setForeground(getForegroundInfo())
    SettingsStore.load(applicationContext)
+   awaitKaraoke()
    acquireSlot()
    try { return DownloadFileAccess.lock(jobId.orEmpty()).withLock { executeDownload(generation) } } finally { releaseSlot() }
   } catch(cancelled: CancellationException) {

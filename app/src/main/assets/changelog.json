@@ -1,5 +1,15 @@
 [
  {
+  "versionCode": 108,
+  "versionName": "1.1.93",
+  "highlights": [
+   "Layar utama tidak lagi digambar ulang terus-menerus saat musik diputar; hanya bilah pemutar yang mengikuti posisi lagu, sehingga navigasi terasa lebih ringan.",
+   "Sisa berkas cookie login sementara dari proses yang dihentikan paksa kini dibersihkan otomatis saat mesin media disiapkan.",
+   "Unduhan baru menunggu proses karaoke selesai agar pemakaian RAM tidak bertumpuk di ponsel 4 GB.",
+   "Sesi login YouTube dan Bstation dipulihkan di latar belakang, jadi pembukaan aplikasi tidak tertahan saat sesi login terbaca."
+  ]
+ },
+ {
   "versionCode": 107,
   "versionName": "1.1.92",
   "highlights": [
