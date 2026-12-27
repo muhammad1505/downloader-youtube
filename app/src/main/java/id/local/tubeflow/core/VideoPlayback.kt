@@ -183,6 +183,8 @@ object VideoPlayback {
     const val BUFFERING_INDICATOR_DELAY_MS = 300L
     /** Batas buffer lokal sebelum dianggap macet dan pemutar dibuka ulang otomatis. */
     const val STALL_TIMEOUT_MS = 12_000L
+    /** Jaringan remote yang tidak menambah buffer selama ini dianggap tersendat. */
+    const val NETWORK_STALL_TIMEOUT_MS = 25_000L
     /** Maksimal pemulihan otomatis per episode macet; setelah itu pengguna diberi pilihan. */
     const val STALL_MAX_RECOVERIES = 2
     /** Pemutaran stabil selama ini dianggap pulih dan hitungan macet direset. */
@@ -320,8 +322,13 @@ object VideoPlayback {
         nowMs: Long,
         playWhenReady: Boolean,
         hasError: Boolean,
-    ): Boolean = !hasError && playWhenReady && bufferingSinceMs > 0L &&
+        remote: Boolean = false,
+    ): Boolean = !remote && !hasError && playWhenReady && bufferingSinceMs > 0L &&
         nowMs - bufferingSinceMs >= STALL_TIMEOUT_MS
+
+    /** Buffer remote yang tidak bertambah selama batas waktu berarti masalah jaringan, bukan dekoder. */
+    fun shouldReportNetworkStall(lastBufferedGrowthMs: Long, nowMs: Long): Boolean =
+        lastBufferedGrowthMs > 0L && nowMs - lastBufferedGrowthMs >= NETWORK_STALL_TIMEOUT_MS
 
     /** Pemulihan otomatis dibatasi agar berkas yang benar-benar rusak tidak direstart selamanya. */
     fun canRecoverStall(recoveries: Int): Boolean = recoveries < STALL_MAX_RECOVERIES

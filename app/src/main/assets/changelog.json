@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 109,
+  "versionName": "1.1.94",
+  "highlights": [
+   "Siaran langsung kini ditolak sejak tahap pemeriksaan dengan pesan yang jelas, bukan gagal di tengah unduhan.",
+   "Pembaruan aplikasi wajib lolos verifikasi checksum SHA-256; bila checksum tidak dapat diambil, pemasangan dibatalkan demi keamanan.",
+   "Saat streaming dari pencarian, jaringan lambat tidak lagi dianggap dekoder macet: pemutar menunggu selama buffer masih bertambah dan baru menampilkan pesan jaringan bila buffer benar-benar berhenti."
+  ]
+ },
+ {
   "versionCode": 108,
   "versionName": "1.1.93",
   "highlights": [

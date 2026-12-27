@@ -206,6 +206,9 @@ object Engine {
   require(!BstationUrls.isSeasonOnly(url)) { BstationUrls.SEASON_AS_VIDEO }
   require(Selection.validUrl(url)) { "Gunakan tautan video dari platform yang didukung." }
   val json = dumpInfo(context, url, id, onPhase)
+  // yt-dlp menyerahkan siaran langsung ke FFmpeg, sedangkan FFmpeg slim tidak punya jaringan
+  // maupun demuxer HLS; tolak lebih awal dengan pesan yang jelas.
+  require(!SourceMetadata.isLive(json)) { SourceMetadata.LIVE_UNSUPPORTED }
   val langs = SourceMetadata.subtitleLangs(json).take(8)
   val parsed = SourceMetadata.parse(json, url.trim()).copy(subtitleLangs = langs)
   if (parsed.uploader.isNotBlank()) return parsed

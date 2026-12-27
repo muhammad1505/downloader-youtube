@@ -526,6 +526,24 @@ class VideoPlaybackTest {
     }
 
     @Test
+    fun remoteBufferingNeverTriggersLocalStallReopen() {
+        val start = 10_000L
+        assertFalse(
+            "Sumber jaringan tidak boleh dianggap dekoder macet",
+            VideoPlayback.shouldRecoverStall(start, start + VideoPlayback.STALL_TIMEOUT_MS, true, false, remote = true),
+        )
+        assertTrue(VideoPlayback.shouldRecoverStall(start, start + VideoPlayback.STALL_TIMEOUT_MS, true, false, remote = false))
+    }
+
+    @Test
+    fun networkStallOnlyFiresWhenBufferStopsGrowing() {
+        val start = 10_000L
+        assertFalse(VideoPlayback.shouldReportNetworkStall(0L, start + VideoPlayback.NETWORK_STALL_TIMEOUT_MS))
+        assertFalse(VideoPlayback.shouldReportNetworkStall(start, start + VideoPlayback.NETWORK_STALL_TIMEOUT_MS - 1))
+        assertTrue(VideoPlayback.shouldReportNetworkStall(start, start + VideoPlayback.NETWORK_STALL_TIMEOUT_MS))
+    }
+
+    @Test
     fun stallWatchdogGivesUpAfterBoundedRecoveries() {
         assertTrue(VideoPlayback.canRecoverStall(0))
         assertTrue(VideoPlayback.canRecoverStall(VideoPlayback.STALL_MAX_RECOVERIES - 1))

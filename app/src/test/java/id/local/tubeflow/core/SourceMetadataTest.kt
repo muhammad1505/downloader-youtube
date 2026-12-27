@@ -262,6 +262,14 @@ class SourceMetadataTest {
         assertNull(SourceMetadata.originalSubtitleLang(json))
     }
 
+    @Test fun liveAndUpcomingStreamsAreRejected() {
+        assertTrue(SourceMetadata.isLive(JSONObject().put("is_live", true)))
+        assertTrue(SourceMetadata.isLive(JSONObject().put("live_status", "is_live")))
+        assertTrue(SourceMetadata.isLive(JSONObject().put("live_status", "is_upcoming")))
+        assertFalse(SourceMetadata.isLive(JSONObject().put("live_status", "was_live")))
+        assertFalse(SourceMetadata.isLive(JSONObject().put("is_live", false)))
+    }
+
     @Test fun conflictingStructuredTrackDoesNotAcquireAnUnrelatedPerformer() {
         val meta=SourceMetadata.parse(JSONObject().put("title","Artist - Song - Other").put("track","Other")
             .put("description","Title: Song\nVoc: Artist"),"https://youtu.be/example")

@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import id.local.tubeflow.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -139,8 +140,10 @@ object AppUpdate {
             val directory = File(context.cacheDir, "updates").apply { mkdirs() }
             val target = File(directory, "TubeFlow-${update.version}.apk")
             directory.listFiles()?.forEach { stale -> if (stale.isFile && stale != target) stale.delete() }
+            // Checksum wajib: tanpa hash yang terverifikasi, APK yang diunduh tidak boleh dipasang.
             val expected = fetchChecksum(update)
-            if (target.isFile && target.length() > 0L && expected != null && sha256(target) == expected) {
+                ?: throw IOException("Checksum pembaruan tidak dapat diambil; pemasangan dibatalkan.")
+            if (target.isFile && target.length() > 0L && sha256(target) == expected) {
                 onProgress(target.length(), target.length())
                 return@withContext target
             }
@@ -160,6 +163,7 @@ object AppUpdate {
                     connection.inputStream.use { input ->
                         val buffer = ByteArray(BUFFER)
                         while (true) {
+                            ensureActive()
                             val read = input.read(buffer)
                             if (read < 0) break
                             output.write(buffer, 0, read)
@@ -179,10 +183,9 @@ object AppUpdate {
                     throw IOException("Ukuran APK tidak sesuai ($downloaded dari ${update.size} byte).")
                 }
                 val actual = digest.digest().toHex()
-                if (expected != null && !actual.equals(expected, ignoreCase = true)) {
+                if (!actual.equals(expected, ignoreCase = true)) {
                     throw IOException("Checksum APK tidak cocok; unduhan dibatalkan.")
                 }
-                if (expected == null) AppLog.info(LogCategory.UPDATE, "Rilis tanpa berkas checksum; ukuran APK diverifikasi.")
             } finally {
                 connection.disconnect()
             }

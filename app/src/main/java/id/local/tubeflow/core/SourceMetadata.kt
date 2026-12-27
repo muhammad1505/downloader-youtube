@@ -82,6 +82,12 @@ object SourceMetadata {
      * subtitle lewat `extract_subtitles()` (mis. BiliIntl) hanya mengisi kunci itu bila inspeksi meminta
      * subtitle — lihat `Engine.dumpInfo`.
      */
+    const val LIVE_UNSUPPORTED = "Siaran langsung belum dapat diunduh. Tunggu sampai siaran selesai lalu coba lagi."
+
+    /** Siaran langsung/terjadwal tidak didukung karena FFmpeg slim tanpa jaringan dan demuxer HLS. */
+    fun isLive(json: JSONObject): Boolean =
+        json.optBoolean("is_live") || json.optString("live_status") in setOf("is_live", "is_upcoming")
+
     fun subtitleLangs(json: JSONObject): List<String> {
         val manual = json.optJSONObject("subtitles")?.keys()?.asSequence()?.toList().orEmpty()
         val auto = json.optJSONObject("automatic_captions")?.keys()?.asSequence()?.toList().orEmpty()

@@ -115,6 +115,9 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private var bufferingSince = 0L
     /** Pemulihan otomatis yang sudah dipakai pada episode macet ini. */
     private var stallRecoveries = 0
+    /** Posisi buffer terakhir dan waktu kapan buffer remote terakhir bertambah. */
+    private var stalledBufferedMs = 0L
+    private var stalledBufferedAt = 0L
     /** Waktu mulai pemutaran stabil, dipakai untuk mereset hitungan macet. */
     private var playingSince = 0L
     private val attachmentChecked = mutableSetOf<String>()
@@ -147,9 +150,15 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         override fun onPlaybackStateChanged(playbackState: Int) {
             val current = _state.value
             if (playbackState == Player.STATE_BUFFERING) {
-                if (bufferingSince == 0L) bufferingSince = SystemClock.elapsedRealtime()
+                val now = SystemClock.elapsedRealtime()
+                if (bufferingSince == 0L) {
+                    bufferingSince = now
+                    stalledBufferedMs = player?.bufferedPosition?.coerceAtLeast(0) ?: 0L
+                    stalledBufferedAt = now
+                }
             } else {
                 bufferingSince = 0L
+                stalledBufferedAt = 0L
             }
             _state.value = when (playbackState) {
                 Player.STATE_READY -> current.copy(
@@ -444,6 +453,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         )
         // Setiap sesi baru mulai menghitung dari awal, termasuk sesi hasil pemulihan macet.
         bufferingSince = SystemClock.elapsedRealtime()
+        stalledBufferedMs = 0L
+        stalledBufferedAt = bufferingSince
         playingSince = 0L
         currentUri = entries[start].uri
         rememberLast(entries[start])
@@ -602,6 +613,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         stallRecoveries = 0
         bufferingSince = 0L
         val exo = player
+        stalledBufferedMs = exo?.bufferedPosition?.coerceAtLeast(0) ?: 0L
+        stalledBufferedAt = SystemClock.elapsedRealtime()
         val target = VideoPlayback.reopenPosition(current.positionMs, exo?.currentPosition ?: 0)
         // Jika fallback software otomatis sudah gagal, mengulang renderer yang sama hanya akan
         // menghasilkan error yang sama. Buat pemutar baru dengan jalur AUTO (hardware dulu).
@@ -1095,6 +1108,34 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private fun recoverStalledPlayback(exo: ExoPlayer, now: Long) {
         val current = _state.value
         if (!current.active) return
+        if (exo.playbackState != Player.STATE_BUFFERING) return
+        val entry = current.entry
+        val remote = entry != null && (VideoPlayback.isRemote(entry.uri) ||
+            VideoPlayback.isRemote(entry.audioUri.orEmpty()))
+        // Sumber jaringan tidak pernah dibuka ulang atau diganti dekodernya karena buffering:
+        // lambatnya jaringan bukan kerusakan dekoder. Tunggu selama buffer masih bertambah;
+        // bila benar-benar berhenti, tampilkan pesan jaringan agar pengguna bisa mencoba lagi.
+        if (remote) {
+            if (!exo.playWhenReady || current.error != null) return
+            val buffered = exo.bufferedPosition.coerceAtLeast(0)
+            if (buffered > stalledBufferedMs) {
+                stalledBufferedMs = buffered
+                stalledBufferedAt = now
+            }
+            if (!VideoPlayback.shouldReportNetworkStall(stalledBufferedAt, now)) return
+            val position = VideoPlayback.reopenPosition(current.positionMs, exo.currentPosition)
+            bufferingSince = 0L
+            stalledBufferedAt = 0L
+            AppLog.warn(LogCategory.PLAYER, "Buffer streaming tidak bertambah; kemungkinan masalah jaringan.")
+            _state.value = current.copy(
+                playing = false,
+                buffering = false,
+                ready = false,
+                positionMs = position,
+                error = "Jaringan lambat atau terputus saat memuat video. Periksa koneksi lalu tekan Coba lagi.",
+            )
+            return
+        }
         if (!VideoPlayback.shouldRecoverStall(
                 bufferingSinceMs = bufferingSince,
                 nowMs = now,
@@ -1102,7 +1143,6 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                 hasError = current.error != null,
             )
         ) return
-        if (exo.playbackState != Player.STATE_BUFFERING) return
         val position = VideoPlayback.reopenPosition(current.positionMs, exo.currentPosition)
         bufferingSince = 0L
         if (!VideoPlayback.canRecoverStall(stallRecoveries)) {
