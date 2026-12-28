@@ -81,6 +81,8 @@ menghapus test hanya agar hijau.
 
 ## 4. CI/CD dan signing
 
+- Action GitHub di workflow di-pin ke commit SHA penuh dengan komentar tag
+  major; jangan kembali ke tag major.
 - **Android tests** berjalan pada push branch dan pull request non-tag. Isinya
   unit test Kotlin, `lintRelease`, verifikasi aset engine, tes host Python, dan
   ringkasan tes. Workflow ini tidak membangun APK dan tidak menyimpan artifact.
@@ -131,8 +133,8 @@ menghapus test hanya agar hijau.
 - Jika menambah kode yang diakses lewat reflection, tambahkan keep rule
   spesifik untuk class/constructor tersebut, bukan seluruh package.
 - Jangan menambah bahasa/locale baru tanpa permintaan.
-- CI membangun ulang payload FFmpeg dengan
-  `bash scripts/rebuild_ffmpeg_webp.sh`; AAR hasilnya tidak di-commit.
+- CI membangun ulang payload FFmpeg slim dengan
+  `bash scripts/build_slim_ffmpeg.sh`; AAR hasilnya tidak di-commit.
 - Perbarui engine yt-dlp hanya lewat `scripts/update_bundled_engine.py` dengan
   versi eksplisit dan checksum terverifikasi. Jangan mengganti aset engine
   secara manual; pertahankan notices pihak ketiga.
