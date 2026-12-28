@@ -129,7 +129,7 @@ class InspectionCacheTest {
         var now = System.currentTimeMillis()
         val cache = InspectionCache(folder) { now }
         cache.writeDump("https://youtu.be/abc", org.json.JSONObject().put("title", "Lagu"))
-        now += InspectionCache.MAX_AGE_MS + 1
+        now = System.currentTimeMillis() + InspectionCache.MAX_AGE_MS + 1
 
         assertNull(cache.readDump("https://youtu.be/abc"))
         assertEquals(0, folder.listFiles()?.size ?: 0)
