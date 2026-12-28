@@ -4,18 +4,24 @@ Installed as the wrapper library's private ``yt-dlp`` entry point. The unchanged
 SHA-256-verified official zip executable must be adjacent as ``yt-dlp-original``.
 Only the application-generated control arguments are consumed here.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import runpy
+import shutil
 import sys
+import tempfile
 import time
+import zipfile
 
 
 PLAYER_CACHE_MAX_BYTES = 8 * 1024 * 1024
 PLAYER_CACHE_MAX_FILES = 4
 PLAYER_CACHE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
+BYTECODE_READY_MARKER = ".ready"
+BYTECODE_FORMAT = 1
 
 
 def enable_preprocessed_player_cache():
@@ -47,6 +53,138 @@ def cache_directory(arguments):
             return Path(argument.split('=', 1)[1])
         index += 1
     return None
+
+
+def take_option(arguments, name):
+    """Remove one ``--name value`` or ``--name=value`` option and return its value."""
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        if argument == name and index + 1 < len(arguments):
+            value = arguments[index + 1]
+            del arguments[index:index + 2]
+            return value
+        if argument.startswith(name + '='):
+            value = argument.split('=', 1)[1]
+            del arguments[index]
+            return value
+        index += 1
+    return None
+
+
+def engine_digest(original):
+    digest = hashlib.sha256()
+    with open(original, 'rb') as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def ready_bytecode_directory(original, root):
+    """Return the compiled directory for this exact verified zip, or None to use zipimport."""
+    if root is None:
+        return None
+    root = Path(root)
+    try:
+        digest = engine_digest(original)
+    except OSError:
+        return None
+    directory = root / digest
+    if not (directory / BYTECODE_READY_MARKER).is_file():
+        return None
+    if not (directory / '__main__.py').is_file():
+        return None
+    return directory
+
+
+def safe_member_path(root, name):
+    """Map one zip entry inside root; reject absolute paths and parent traversal."""
+    if not name or name.startswith(('/', '\\')) or ':' in name.split('/', 1)[0]:
+        return None
+    parts = name.split('/')
+    if any(part in ('', '..') for part in parts):
+        return None
+    target = root.joinpath(*parts)
+    resolved_root = root.resolve()
+    resolved = target.resolve()
+    if resolved != resolved_root and resolved_root not in resolved.parents:
+        return None
+    return target
+
+
+def prune_bytecode_directories(root, keep):
+    """Keep the current engine bytecode only; drop other digests and old partial attempts."""
+    try:
+        entries = list(Path(root).iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        if entry.name == keep or entry.is_symlink() or not entry.is_dir():
+            continue
+        try:
+            old = re.fullmatch(r'[0-9a-f]{64}', entry.name) is not None
+            stale = entry.name.startswith('.prepare-') and time.time() - entry.stat().st_mtime > 24 * 60 * 60
+        except OSError:
+            continue
+        if old or stale:
+            shutil.rmtree(entry, ignore_errors=True)
+
+
+def prepare_bytecode_cache(original, root, digest=None):
+    """Extract and compile the verified zip into a separate directory once per engine digest.
+
+    The original zip stays unchanged because the app checks its SHA-256. The result is built
+    in a temporary directory and renamed atomically so concurrent engine starts never import
+    half-written bytecode. Returns the ready directory or None (callers fall back to zip).
+    """
+    if root is None:
+        return None
+    root = Path(root)
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        digest = digest or engine_digest(original)
+        final = root / digest
+        marker = final / BYTECODE_READY_MARKER
+        if marker.is_file() and (final / '__main__.py').is_file():
+            return final
+        temporary = Path(tempfile.mkdtemp(prefix='.prepare-', dir=str(root)))
+    except OSError:
+        return None
+    try:
+        try:
+            with zipfile.ZipFile(original) as archive:
+                for info in archive.infolist():
+                    if info.is_dir():
+                        continue
+                    target = safe_member_path(temporary, info.filename)
+                    if target is None:
+                        continue
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.open(info) as source, open(target, 'wb') as output:
+                        shutil.copyfileobj(source, output)
+            if not (temporary / '__main__.py').is_file() or not (temporary / 'yt_dlp').is_dir():
+                return None
+            import compileall
+            if not compileall.compile_dir(str(temporary), quiet=2):
+                return None
+            (temporary / BYTECODE_READY_MARKER).write_text(
+                json.dumps({'digest': digest, 'format': BYTECODE_FORMAT}), encoding='utf-8')
+            if not (marker.is_file() and (final / '__main__.py').is_file()):
+                try:
+                    os.rename(temporary, final)
+                    temporary = None
+                except OSError:
+                    if not (marker.is_file() and (final / '__main__.py').is_file()):
+                        return None
+            prune_bytecode_directories(root, digest)
+            if marker.is_file() and (final / '__main__.py').is_file():
+                return final
+            return None
+        except Exception:
+            return None
+    finally:
+        if temporary is not None:
+            shutil.rmtree(temporary, ignore_errors=True)
 
 
 def prune_player_cache(root, now=None):
@@ -381,11 +519,24 @@ def run():
         os.fsync(output.fileno())
     os.replace(temporary, control_file)
     original = Path(__file__).resolve().with_name("yt-dlp-original")
-    sys.path.insert(0, str(original))
     cache_root = cache_directory(forwarded)
-    enable_preprocessed_player_cache()
+    bytecode_root = take_option(forwarded, "--tubeflow-bytecode-dir")
+    prepare_only = "--tubeflow-prepare-bytecode" in forwarded
+    if prepare_only:
+        forwarded.remove("--tubeflow-prepare-bytecode")
+    compiled = None if prepare_only else ready_bytecode_directory(original, bytecode_root)
+    if not prepare_only:
+        sys.path.insert(0, str(original))
+        if compiled is not None:
+            # Compiled modules resolve before the unchanged zip; zipimport stays as fallback.
+            sys.path.insert(0, str(compiled))
+        enable_preprocessed_player_cache()
     prune_player_cache(cache_root)
     try:
+        if prepare_only:
+            if prepare_bytecode_cache(original, bytecode_root) is None:
+                raise RuntimeError("Bytecode cache could not be prepared")
+            return
         extensions = ("--tubeflow-compress-cover", "--tubeflow-mix-snapshot", "--tubeflow-validate-resume", "--tubeflow-optional-audio")
         if "--tubeflow-compress-cover" in forwarded:
             forwarded.remove("--tubeflow-compress-cover")
@@ -400,7 +551,10 @@ def run():
             forwarded.remove("--tubeflow-optional-audio")
             install_optional_audio_processing()
         sys.argv = [str(original), *forwarded]
-        runpy.run_path(str(original), run_name="__main__")
+        if compiled is not None:
+            runpy.run_path(str(compiled / "__main__.py"), run_name="__main__")
+        else:
+            runpy.run_path(str(original), run_name="__main__")
     finally:
         # Each attempt must use its own unpredictable path/token. Do not remove a
         # different attempt's file if a caller incorrectly reused that path.

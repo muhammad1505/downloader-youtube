@@ -66,4 +66,25 @@ class YouTubeInspectionTest {
         assertFalse(YouTubeInspection.isCompleteDump(dump(automaticCaptions = null)))
         assertFalse(YouTubeInspection.isCompleteDump(dump(title = "   ")))
     }
+
+    @Test fun completeStreamDumpNeedsDirectOrVideoAudioHttpsLinks() {
+        val direct = JSONObject()
+            .put("title", "Langsung")
+            .put("url", "https://media.example/video")
+        assertTrue(YouTubeInspection.isCompleteStreamDump(direct))
+        val parts = JSONArray()
+            .put(JSONObject().put("url", "https://media.example/v.mp4").put("vcodec", "avc1").put("acodec", "none"))
+            .put(JSONObject().put("url", "https://media.example/a.m4a").put("vcodec", "none").put("acodec", "mp4a"))
+        val merged = JSONObject().put("title", "Gabungan").put("requested_formats", parts)
+        assertTrue(YouTubeInspection.isCompleteStreamDump(merged))
+        assertFalse(YouTubeInspection.isCompleteStreamDump(JSONObject().put("title", "Kosong")))
+        assertFalse(YouTubeInspection.isCompleteStreamDump(JSONObject().put("title", " ").put("url", "https://media.example/video")))
+        val videoOnly = JSONObject().put("title", "Video saja").put(
+            "requested_formats",
+            JSONArray().put(JSONObject().put("url", "https://media.example/v.mp4").put("vcodec", "avc1").put("acodec", "none")),
+        )
+        assertFalse(YouTubeInspection.isCompleteStreamDump(videoOnly))
+        val insecure = JSONObject().put("title", "HTTP").put("url", "http://media.example/video")
+        assertFalse(YouTubeInspection.isCompleteStreamDump(insecure))
+    }
 }

@@ -17,6 +17,12 @@ object Engine {
  private val activeThreads=java.util.concurrent.ConcurrentHashMap<String,Execution>()
  private lateinit var processDirectory: File
  private lateinit var extractorCache: File
+ private lateinit var bytecodeDirectory: File
+ private val bytecodeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+ @Volatile private var bytecodeAttemptedFor: String? = null
+ private val searchCache = SearchCache()
+ private val streamCache = StreamTargetCache()
+ private const val BYTECODE_PREPARE_ID = "engine-bytecode-prepare"
  fun isRunning(id: String) = activeThreads[id]?.thread?.isAlive == true
  suspend fun initialize(context: Context) = lock.withLock {
   withContext(Dispatchers.IO) {
@@ -25,6 +31,7 @@ object Engine {
     installBundledEngine(context)
     YoutubeDL.getInstance().init(context)
     FFmpeg.getInstance().init(context)
+    scheduleBytecodePreparation(context)
    } catch (cancelled: CancellationException) {
     throw cancelled
    } catch (failure: LinkageError) {
@@ -44,6 +51,9 @@ object Engine {
   }
   if (!::extractorCache.isInitialized) {
    extractorCache = File(context.cacheDir, "extractor-cache").apply { mkdirs() }
+  }
+  if (!::bytecodeDirectory.isInitialized) {
+   bytecodeDirectory = File(context.cacheDir, "engine-bytecode").apply { mkdirs() }
   }
   installBootstrap(context)
   installThreadsPlugin(context)
@@ -72,6 +82,32 @@ object Engine {
     }
    }
   }
+  scheduleBytecodePreparation(context)
+ }
+
+ /** Siapkan bytecode engine sekali setelah install/update tanpa menahan pencarian; proses lain memakai zip dulu. */
+ private fun scheduleBytecodePreparation(context: Context) {
+  if (!::bytecodeDirectory.isInitialized) return
+  val digest = runCatching { EngineUpdater.installed(context).sha256 }.getOrNull() ?: return
+  if (File(File(bytecodeDirectory, digest), ".ready").isFile) return
+  if (bytecodeAttemptedFor == digest) return
+  bytecodeAttemptedFor = digest
+  bytecodeScope.launch {
+   try {
+    prepareBytecode(context)
+    AppLog.info(LogCategory.ENGINE, "Bytecode mesin disiapkan untuk start berikutnya.")
+   } catch (cancelled: CancellationException) {
+    throw cancelled
+   } catch (failure: Exception) {
+    AppLog.warn(LogCategory.ENGINE, "Penyiapan bytecode mesin gagal; engine tetap memakai zip.")
+   }
+  }
+ }
+ private suspend fun prepareBytecode(context: Context) {
+  val request = YoutubeDLRequest("https://www.youtube.com/watch?v=BaW_jenozKc")
+   .addOption("--ignore-config").addOption("--no-colors")
+   .addOption("--tubeflow-prepare-bytecode")
+  execute(request, BYTECODE_PREPARE_ID, tracked = false)
  }
  /**
   * Uji ringan setelah aktivasi: semua flag --tubeflow-* dipasang lalu --version dijalankan.
@@ -95,6 +131,7 @@ object Engine {
   installBootstrap(context)
   installThreadsPlugin(context)
   extractorCache=File(context.cacheDir, "extractor-cache").apply { mkdirs() }
+  bytecodeDirectory=File(context.cacheDir, "engine-bytecode").apply { mkdirs() }
   CacheBudget.trim(extractorCache, CacheBudget.EXTRACTOR_CACHE_BYTES)
   processDirectory=File(context.noBackupFilesDir,"engine-processes").apply { mkdirs() }
   processDirectory.listFiles()?.forEach { record ->
@@ -179,11 +216,12 @@ object Engine {
   signalOwned(execution.controlFile,execution.token)
   YoutubeDL.getInstance().destroyProcessById(execution.token)
  }
- private suspend fun execute(request: YoutubeDLRequest, id: String, cookieFile: File? = null, callback: ((Float,Long,String)->Unit)? = null): String {
+ private suspend fun execute(request: YoutubeDLRequest, id: String, cookieFile: File? = null, callback: ((Float,Long,String)->Unit)? = null, tracked: Boolean = true): String {
   var executionThread: Thread? = null
   val token=java.util.UUID.randomUUID().toString().replace("-", "")
   val controlFile=File(processDirectory,"$token.json")
   request.addOption("--cache-dir", extractorCache.absolutePath)
+  if (::bytecodeDirectory.isInitialized) request.addOption("--tubeflow-bytecode-dir", bytecodeDirectory.absolutePath)
   request.addCommands(listOf("--tubeflow-process-file",controlFile.absolutePath,"--tubeflow-process-token",token))
   var execution: Execution? = null
   try {
@@ -205,7 +243,7 @@ object Engine {
   executionThread=thread
   val activeExecution=Execution(thread,controlFile,token)
   execution=activeExecution
-  activeThreads[id]=activeExecution
+  if (tracked) activeThreads[id]=activeExecution
   continuation.invokeOnCancellation {
    Thread { while(thread.isAlive) { cancelExecution(activeExecution); Thread.sleep(100) } }.apply { isDaemon=true }.start()
   }
@@ -334,37 +372,68 @@ object Engine {
  suspend fun search(context: Context, query: String, id: String, limit: Int = 5, platform: SearchPlatform = SearchPlatform.YOUTUBE, onPhase: (String) -> Unit = {}): List<VideoMetadata> {
   val trimmed = PlatformSearch.keyword(query)
   require(trimmed.isNotEmpty()) { "Kata kunci pencarian kosong." }
+  val target = PlatformSearch.target(platform, trimmed, limit)
+  searchCache.get(target)?.let { return it }
   onPhase(InspectionPhase.PREPARING_ENGINE)
   initialize(context)
   onPhase(InspectionPhase.SEARCHING)
-  val request = YoutubeDLRequest(PlatformSearch.target(platform, trimmed, limit)).addOption("--ignore-config").addOption("--no-colors")
+  val request = YoutubeDLRequest(target).addOption("--ignore-config").addOption("--no-colors")
    .addOption("--flat-playlist").addOption("--skip-download").addOption("--dump-single-json").addOption("--socket-timeout", 20)
-  val entries = JSONObject(execute(request,id)).optJSONArray("entries") ?: return emptyList()
-  return (0 until entries.length()).mapNotNull { index ->
+  val entries = JSONObject(execute(request,id)).optJSONArray("entries")
+  val results = if (entries == null) emptyList() else (0 until entries.length()).mapNotNull { index ->
    val entry = entries.optJSONObject(index) ?: return@mapNotNull null
    val url = PlatformSearch.resultUrl(platform, entry.optString("webpage_url").ifBlank { entry.optString("url") }, entry.optString("id")) ?: return@mapNotNull null
    SourceMetadata.parse(entry, url)
   }
+  searchCache.put(target, results)
+  return results
  }
  /**
   * Satu tautan media progresif (video dan audio dalam satu berkas) untuk pemutaran langsung.
   * Pemutaran memakai sesi ExoPlayer sementara dan tidak menyentuh antrean unduhan maupun katalog.
   */
- suspend fun streamTarget(context: Context, url: String, id: String): StreamTarget {
+ suspend fun streamTarget(context: Context, url: String, id: String, bypassCache: Boolean = false): StreamTarget {
   require(Selection.validUrl(url)) { "Gunakan tautan video dari platform yang didukung." }
+  val trimmed = url.trim()
+  if (!bypassCache) streamCache.get(trimmed)?.let { return it }
   initialize(context)
-  val request = YoutubeDLRequest(url.trim()).addOption("--ignore-config").addOption("--no-colors")
-   .addOption("--no-playlist").addOption("--skip-download").addOption("--dump-single-json")
-   // Pilih format terbaik lalu batasi ke 720p dengan H.264/AAC agar dekoder perangkat (mis.
-   // Realme 3) tidak gagal pada AV1/Opus. -S tidak pernah menaikkan resolusi di atas batas.
-   .addOption("-f", "bv*+ba/b").addOption("-S", "res:720,vcodec:h264,acodec:aac").addOption("--socket-timeout", 15)
-  addThreadsPlugin(context, url, request)
-  val json = JSONObject(execute(request, id, cookieFile(context, url)))
+  val cookies = cookieFile(context, url)
+  val hasYouTubeSession = cookies != null || (YouTubeInspection.isYouTubeUrl(url) && YouTubeAuth.isSignedIn(context))
+  fun freshRequest(extractorArgs: String? = null): YoutubeDLRequest {
+   val request = YoutubeDLRequest(trimmed).addOption("--ignore-config").addOption("--no-colors")
+    .addOption("--no-playlist").addOption("--skip-download").addOption("--dump-single-json")
+    // Pilih format terbaik lalu batasi ke 720p dengan H.264/AAC agar dekoder perangkat (mis.
+    // Realme 3) tidak gagal pada AV1/Opus. proto mendahulukan HTTPS, HLS hanya bila perlu.
+    .addOption("-f", "bv*+ba/b").addOption("-S", "proto,res:720,vcodec:h264,acodec:aac").addOption("--socket-timeout", 15)
+   addThreadsPlugin(context, url, request)
+   if (extractorArgs != null) request.addOption("--extractor-args", extractorArgs)
+   return request
+  }
+  val json = if (YouTubeInspection.shouldTryFastPath(url, hasYouTubeSession)) {
+   val fast = try {
+    JSONObject(execute(freshRequest(YouTubeInspection.FAST_PATH_ARGUMENT), id, null))
+   } catch (cancelled: CancellationException) {
+    throw cancelled
+   } catch (failure: Exception) {
+    AppLog.info(LogCategory.ENGINE, "Jalur cepat visionos untuk pemutaran gagal; mengulang dengan klien standar.")
+    null
+   }
+   if (fast != null && YouTubeInspection.isCompleteStreamDump(fast)) fast else {
+    if (fast != null) AppLog.info(LogCategory.ENGINE, "Hasil visionos untuk pemutaran tidak lengkap; mengulang dengan klien standar.")
+    JSONObject(execute(freshRequest(), id, cookies))
+   }
+  } else {
+   JSONObject(execute(freshRequest(), id, cookies))
+  }
   val title = json.optString("title").ifBlank { "Video" }
   val durationMs = (json.optDouble("duration", 0.0) * 1000).toLong().coerceAtLeast(0L)
   val topHeaders = streamHeaders(json)
   val direct = json.optString("url")
-  if (direct.startsWith("https://")) return StreamTarget(direct, topHeaders, title, durationMs, sourceUrl = url.trim())
+  if (direct.startsWith("https://")) {
+   val target = StreamTarget(direct, topHeaders, title, durationMs, sourceUrl = trimmed)
+   streamCache.put(trimmed, target)
+   return target
+  }
   // Format gabungan diwakili `requested_formats`: satu video, satu audio.
   val parts = json.optJSONArray("requested_formats")?.let { list ->
    (0 until list.length()).mapNotNull { list.optJSONObject(it) }
@@ -375,15 +444,17 @@ object Engine {
    it.optString("vcodec") == "none" && it.optString("acodec") != "none" && urlOf(it).isNotEmpty()
   }
   if (video != null && audio != null) {
-   return StreamTarget(
+   val target = StreamTarget(
     url = urlOf(video),
     headers = topHeaders + streamHeaders(video),
     title = title,
     durationMs = durationMs,
     audioUrl = urlOf(audio),
     audioHeaders = topHeaders + streamHeaders(audio),
-    sourceUrl = url.trim(),
+    sourceUrl = trimmed,
    )
+   streamCache.put(trimmed, target)
+   return target
   }
   error("Sumber ini tidak menyediakan tautan streaming langsung.")
  }

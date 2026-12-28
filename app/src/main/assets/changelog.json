@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 121,
+  "versionName": "1.1.106",
+  "highlights": [
+   "Mesin Python kini dikompilasi sekali ke folder cache terpisah setelah install atau pembaruan, sehingga pencarian, pemeriksaan tautan, dan pemutaran tidak mengompilasi ulang 1000 berkas di tiap pemanggilan.",
+   "Hasil pencarian disimpan singkat selama 5 menit, jadi kata kunci yang sama dalam beberapa menit langsung tampil tanpa menyalakan mesin lagi.",
+   "Kolom cari kini punya tombol X untuk menghapus teks dan tetap bisa diedit saat pencarian masih berjalan.",
+   "Putar sekarang memakai jalur cepat visionos tanpa login, jatuh ke klien standar bila hasil tidak lengkap, menyimpan tautan sementara per link, dan mendahulukan HTTPS pada 720p H.264/AAC dengan HLS hanya bila perlu."
+  ]
+ }, {
   "versionCode": 120,
   "versionName": "1.1.105",
   "highlights": [

@@ -38,4 +38,25 @@ object YouTubeInspection {
         }
         return hasVideo && hasAudio
     }
+
+    /**
+     * Hasil `visionos` hanya dipakai untuk pemutaran bila JSON memuat judul dan tautan HTTPS
+     * langsung atau pasangan video+audio HTTPS di `requested_formats`.
+     */
+    fun isCompleteStreamDump(json: JSONObject): Boolean {
+        if (json.optString("title").isBlank()) return false
+        if (json.optString("url").startsWith("https://")) return true
+        val parts = json.optJSONArray("requested_formats") ?: return false
+        var hasVideo = false
+        var hasAudio = false
+        for (index in 0 until parts.length()) {
+            val part = parts.optJSONObject(index) ?: continue
+            if (!part.optString("url").startsWith("https://")) continue
+            val vcodec = part.optString("vcodec", "none")
+            val acodec = part.optString("acodec", "none")
+            if (vcodec != "none" && vcodec.isNotBlank()) hasVideo = true
+            if (vcodec == "none" && acodec != "none" && acodec.isNotBlank()) hasAudio = true
+        }
+        return hasVideo && hasAudio
+    }
 }

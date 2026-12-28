@@ -69,17 +69,21 @@ fun SearchScreen(
                     onValueChange = { keyword = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    enabled = !state.busy,
                     label = { Text("Kata kunci") },
                     placeholder = { Text("Judul lagu, video, atau channel") },
                     leadingIcon = { Icon(Icons.Outlined.Search, null) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { onSearch(keyword) }),
                     trailingIcon = {
-                        TextButton(
-                            onClick = { onSearch(keyword) },
-                            enabled = !state.busy && PlatformSearch.ready(keyword),
-                        ) { Text("Cari") }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (keyword.isNotEmpty()) IconButton(onClick = { keyword = "" }) {
+                                Icon(Icons.Outlined.Close, "Hapus teks")
+                            }
+                            TextButton(
+                                onClick = { onSearch(keyword) },
+                                enabled = !state.busy && PlatformSearch.ready(keyword),
+                            ) { Text("Cari") }
+                        }
                     },
                 )
                 ScrollRow {

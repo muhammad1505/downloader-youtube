@@ -324,6 +324,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                             getApplication(),
                             entry.sourceUrl,
                             "stream-refresh-${System.currentTimeMillis()}",
+                            bypassCache = true,
                         )
                         if (!_state.value.active) return@launch
                         val updated = entries.toMutableList().also { list ->

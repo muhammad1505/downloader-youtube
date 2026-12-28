@@ -39,7 +39,7 @@ class PrimaryFixesTest(unittest.TestCase):
         gradle = (ROOT / 'app/build.gradle.kts').read_text(encoding='utf-8')
         self.assertIn('media3-exoplayer-hls', gradle)
         engine = read('core/Engine.kt')
-        self.assertIn('"res:720,vcodec:h264,acodec:aac"', engine)
+        self.assertIn('"proto,res:720,vcodec:h264,acodec:aac"', engine)
         self.assertIn('"bv*+ba/b"', engine)
 
     def test_expired_stream_links_refresh_and_remote_resume_is_rejected(self):
