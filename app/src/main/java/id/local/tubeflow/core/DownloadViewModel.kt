@@ -408,7 +408,12 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
     _spotifyCollection.value=_spotifyCollection.value.copy(phase=InspectionPhase.FETCHING_COLLECTION)
     val collection=Spotify.fetchCollection(getApplication(),trimmed)
     if (_spotifyCollection.value.url != trimmed) return@launch
-    _spotifyCollection.value=SpotifyCollectionPreview(url=trimmed,collection=collection)
+    val saved=withContext(Dispatchers.IO) {
+     runCatching { Spotify.readMatchCache(java.io.File(getApplication<Application>().cacheDir,"spotify-cache"),collection) }.getOrNull()
+    }
+    _spotifyCollection.value=SpotifyCollectionPreview(url=trimmed,collection=collection,
+     done=saved?.matches?.size ?: 0, total=collection.playableCount,
+     matches=saved?.matches.orEmpty(), failures=saved?.failures.orEmpty())
     AppLog.info(LogCategory.DOWNLOAD, "Koleksi Spotify siap dibaca.")
    } catch(cancelled: CancellationException) { throw cancelled }
    catch(error: Exception) {
@@ -465,6 +470,10 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
      // State bisa dibersihkan/diganti saat pencarian terakhir berjalan — jangan tulis ke pratinjau lain.
      val current=_spotifyCollection.value
      if (current.collection?.id == collection.id) _spotifyCollection.value=current.copy(done=done,matches=matched.toMap(),failures=failures.toMap())
+     withContext(Dispatchers.IO) {
+      runCatching { Spotify.writeMatchCache(java.io.File(getApplication<Application>().cacheDir,"spotify-cache"),collection,matched.toMap(),failures.toMap()) }
+       .onFailure { AppLog.warn(LogCategory.DOWNLOAD, "Hasil cocok Spotify gagal disimpan: ${it.javaClass.simpleName}") }
+     }
     }
    } catch(cancelled: CancellationException) { throw cancelled }
    catch(error: Exception) { _error.value=userMessage(error) }

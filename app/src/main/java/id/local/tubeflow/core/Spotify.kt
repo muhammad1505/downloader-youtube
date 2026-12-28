@@ -339,6 +339,124 @@ object Spotify {
             .put("tracks", tracks))
     }
 
+    private const val MATCH_CACHE_VERSION = 1
+
+    private fun matchCacheFile(directory: File, collection: SpotifyCollection): File =
+        File(directory, "${collection.kind.name.lowercase()}-${collection.id}-matches.json")
+
+    /**
+     * Hasil pencocokan track Spotify yang tersimpan untuk koleksi ini. Entri kedaluwarsa mengikuti
+     * umur cache koleksi (7 hari); data yang rusak diabaikan dan pencocokan dimulai dari awal.
+     */
+    fun readMatchCache(directory: File, collection: SpotifyCollection, now: Long = System.currentTimeMillis()): SpotifyMatchSnapshot? = runCatching {
+        val file = matchCacheFile(directory, collection)
+        if (!file.isFile) return@runCatching null
+        if (now - file.lastModified() > CACHE_MILLIS) {
+            file.delete()
+            return@runCatching null
+        }
+        val json = JSONObject(file.readText())
+        if (json.optInt("v", 0) != MATCH_CACHE_VERSION) return@runCatching null
+        val known = collection.tracks.associateBy { it.id }
+        val matches = mutableMapOf<String, SpotifyCandidate>()
+        val matchJson = json.optJSONObject("matches") ?: JSONObject()
+        val matchKeys = matchJson.keys()
+        while (matchKeys.hasNext()) {
+            val key = matchKeys.next()
+            if (key !in known) continue
+            val entry = matchJson.optJSONObject(key) ?: continue
+            val video = entry.optJSONObject("video")?.let { videoFromJson(it) } ?: continue
+            if (Selection.videoId(video.url) == null) continue
+            matches[key] = SpotifyCandidate(
+                video = video,
+                score = entry.optInt("score"),
+                durationDeltaSeconds = entry.optLong("durationDeltaSeconds", -1),
+                titleCoverage = entry.optInt("titleCoverage"),
+                artistMatch = entry.optBoolean("artistMatch"),
+            )
+        }
+        val failures = mutableMapOf<String, String>()
+        val failureJson = json.optJSONObject("failures") ?: JSONObject()
+        val failureKeys = failureJson.keys()
+        while (failureKeys.hasNext()) {
+            val key = failureKeys.next()
+            if (key !in known) continue
+            failures[key] = failureJson.optString(key).take(300)
+        }
+        SpotifyMatchSnapshot(matches = matches, failures = failures)
+    }.getOrNull()
+
+    /** Simpan hasil per track secara atomik supaya pencocokan dapat dilanjutkan setelah aplikasi mati. */
+    fun writeMatchCache(directory: File, collection: SpotifyCollection, matches: Map<String, SpotifyCandidate>, failures: Map<String, String>) {
+        val matchesJson = JSONObject()
+        matches.forEach { (id, candidate) ->
+            matchesJson.put(id, JSONObject()
+                .put("score", candidate.score)
+                .put("durationDeltaSeconds", candidate.durationDeltaSeconds)
+                .put("titleCoverage", candidate.titleCoverage)
+                .put("artistMatch", candidate.artistMatch)
+                .put("video", videoToJson(candidate.video)))
+        }
+        val failuresJson = JSONObject()
+        failures.forEach { (id, reason) -> failuresJson.put(id, reason.take(300)) }
+        writeJson(directory, matchCacheFile(directory, collection).name, JSONObject()
+            .put("v", MATCH_CACHE_VERSION)
+            .put("matches", matchesJson)
+            .put("failures", failuresJson))
+    }
+
+    private fun videoToJson(metadata: VideoMetadata): JSONObject = JSONObject().apply {
+        put("title", metadata.title)
+        put("uploader", metadata.uploader)
+        put("durationSeconds", metadata.durationSeconds)
+        put("thumbnail", metadata.thumbnail)
+        put("url", metadata.url)
+        put("subtitleLangs", JSONArray(metadata.subtitleLangs))
+        put("resolutions", JSONArray().apply {
+            metadata.resolutions.forEach { put(JSONArray().put(it.height).put(it.tier)) }
+        })
+        put("artist", metadata.artist)
+        put("track", metadata.track)
+        put("creator", metadata.creator)
+        put("platformId", metadata.platformId)
+        put("sourceId", metadata.sourceId)
+        put("extractor", metadata.extractor)
+        put("artistEvidence", metadata.artistEvidence)
+    }
+
+    private fun videoFromJson(json: JSONObject): VideoMetadata? {
+        val url = json.optString("url")
+        val title = json.optString("title")
+        if (url.isBlank() || title.isBlank()) return null
+        return VideoMetadata(
+            title = title,
+            uploader = json.optString("uploader"),
+            durationSeconds = json.optLong("durationSeconds"),
+            thumbnail = json.optString("thumbnail"),
+            url = url,
+            subtitleLangs = json.optJSONArray("subtitleLangs")?.let { array ->
+                (0 until array.length()).mapNotNull { index -> array.optString(index).takeIf { it.isNotBlank() } }
+            }.orEmpty(),
+            resolutions = json.optJSONArray("resolutions")?.let { array ->
+                (0 until array.length()).mapNotNull { index ->
+                    when (val value = array.opt(index)) {
+                        is Int -> value.takeIf { it > 0 }?.let { VideoResolution(it, it) }
+                        is JSONArray -> value.optInt(0, 0).takeIf { it > 0 }
+                            ?.let { height -> VideoResolution(height, value.optInt(1, height)) }
+                        else -> null
+                    }
+                }
+            }.orEmpty(),
+            artist = json.optString("artist"),
+            track = json.optString("track"),
+            creator = json.optString("creator"),
+            platformId = json.optString("platformId"),
+            sourceId = json.optString("sourceId"),
+            extractor = json.optString("extractor"),
+            artistEvidence = json.optString("artistEvidence"),
+        )
+    }
+
     private fun writeJson(directory: File, name: String, json: JSONObject) {
         runCatching {
             if (!directory.isDirectory && !directory.mkdirs()) return

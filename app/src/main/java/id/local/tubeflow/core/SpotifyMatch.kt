@@ -26,6 +26,12 @@ data class SpotifyCollectionPreview(
     val failures: Map<String, String> = emptyMap(),
 )
 
+/** Hasil pencocokan Spotify yang tersimpan di cache agar dapat dilanjutkan setelah aplikasi ditutup. */
+data class SpotifyMatchSnapshot(
+    val matches: Map<String, SpotifyCandidate> = emptyMap(),
+    val failures: Map<String, String> = emptyMap(),
+)
+
 /**
  * Satu kandidat video YouTube untuk sebuah track Spotify, lengkap dengan skor kecocokan.
  * Skor hanya alat bantu keputusan pengguna — unduhan selalu memakai video yang dipilih, bukan tebakan.

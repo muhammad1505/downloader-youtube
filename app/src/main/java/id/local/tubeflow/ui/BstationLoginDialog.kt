@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -115,6 +116,7 @@ fun BstationLoginDialog(
     val context = LocalContext.current
     val bstation = provider == LoginProvider.BSTATION
     val home = if (bstation) BSTATION_HOME else "https://m.youtube.com"
+    var confirmed by remember { mutableStateOf(provider != LoginProvider.YOUTUBE) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var loading by remember { mutableStateOf(true) }
     var pageError by remember { mutableStateOf<String?>(null) }
@@ -139,7 +141,8 @@ fun BstationLoginDialog(
     }
 
     // Login bisa selesai tanpa perpindahan halaman (modal/QR), jadi cookie diperiksa berkala.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(confirmed) {
+        if (!confirmed) return@LaunchedEffect
         while (true) {
             delay(700)
             if (finishing || saveError != null) break
@@ -148,7 +151,8 @@ fun BstationLoginDialog(
     }
 
     BackHandler(enabled = true) {
-        if (webView?.canGoBack() == true) webView?.goBack() else onDismiss()
+        if (!confirmed) onDismiss()
+        else if (webView?.canGoBack() == true) webView?.goBack() else onDismiss()
     }
 
     Dialog(
@@ -156,7 +160,42 @@ fun BstationLoginDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            if (!confirmed) {
+                Column(
+                    Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Outlined.Close, "Tutup login YouTube")
+                        }
+                        Text("Masuk YouTube", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Icon(
+                        Icons.Outlined.ErrorOutline,
+                        null,
+                        Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                    Text("Peringatan risiko akun", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Pengembang yt-dlp memperingatkan bahwa login dengan akun YouTube dapat membuat akun diblokir sementara atau permanen. Gunakan akun cadangan, jangan akun utama.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "TubeFlow hanya menyimpan cookie sesi di perangkat ini untuk mengunduh video yang memerlukan login. Anda dapat keluar kapan saja dari Pengaturan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    ) {
+                        TextButton(onClick = onDismiss) { Text("Batal") }
+                        Button(onClick = { confirmed = true }) { Text("Saya mengerti, lanjutkan") }
+                    }
+                }
+            } else Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,

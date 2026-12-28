@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 116,
+  "versionName": "1.1.101",
+  "highlights": [
+   "Login YouTube kini menampilkan peringatan risiko akun lebih dulu dan menyarankan akun cadangan sebelum halaman login dibuka.",
+   "Hasil pencocokan lagu dari album atau playlist Spotify disimpan per lagu, sehingga pencocokan bisa dilanjutkan setelah aplikasi ditutup.",
+   "Pilihan filter folder, artis, dan album kini memberi keterangan saat daftar dipotong di 250 entri pertama, jadi pengguna tahu masih ada pilihan lain."
+  ]
+ },
+ {
   "versionCode": 115,
   "versionName": "1.1.100",
   "highlights": [
@@ -123,327 +132,327 @@
  },
  {
   "versionCode": 102,
-    "versionName": "1.1.87",
-    "highlights": [
-      "APK ARM64 kini jauh lebih kecil karena FFmpeg dibangun ulang hanya dengan codec dan filter yang dipakai TubeFlow, sehingga unduhan lebih cepat dan penyimpanan lebih lega.",
-      "Payload Python dipangkas dari komponen build, duplikat engine, dan modul stdlib yang tidak dipakai, lalu dex dikompres; data unduhan, koleksi, riwayat, dan pengaturan tidak berubah.",
-      "Merge video, ekstraksi audio MP3/M4A/Opus/FLAC/WAV, sampul, subtitle, klip status, dan karaoke tetap memakai FFmpeg lokal yang sama; pengujian perangkat tetap diperlukan."
-    ]
-  },
-  {
-    "versionCode": 101,
-    "versionName": "1.1.86",
-    "highlights": [
-      "Pemeriksaan rilis kini mencocokkan tag, versi aplikasi, catatan rilis, dan ringkasan README sebelum APK dibangun, sehingga APK tidak bisa tertukar versi.",
-      "Tidak ada perubahan pada unduhan, pemutaran, koleksi, atau pengaturan; pembaruan ini hanya memperkuat konsistensi paket rilis yang diunduh."
-    ]
-  },
-  {
-    "versionCode": 100,
-    "versionName": "1.1.85",
-    "highlights": [
-      "Koleksi terasa lebih ringan: pemeriksaan ketersediaan berkas tidak lagi membaca ulang metadata dan sampul setiap kali layar dibuka, dan sapuan otomatis dijarangkan agar baterai lebih hemat.",
-      "Tombol Putar langsung merespons meski aplikasi sedang memindai folder. Sebelumnya aksi bisa terasa tidak jalan sampai pemindaian selesai.",
-      "Berkas yang dihapus dari aplikasi lain di subfolder Download/TubeFlow kini ikut dibersihkan dari Koleksi, bukan hanya yang ada di folder utama.",
-      "Pemindaian katalog memakai kueri ringan, jadi perangkat dengan koleksi besar tidak lagi memuat seluruh data berkas hanya untuk memeriksa ketersediaan."
-    ]
-  },
-  {
-    "versionCode": 99,
-    "versionName": "1.1.84",
-    "highlights": [
-      "Panduan baterai hanya ada di Baterai & latar belakang dan membuka Info aplikasi TubeFlow. Atur Baterai/Aktivitas latar belakang dan Autostart di sana; tombol ganda di Pemutaran dihapus.",
-      "Izin REQUEST_IGNORE_BATTERY_OPTIMIZATIONS dihapus dari APK karena dibatasi Google dan sering memicu peringatan Play Protect pada APK sideload. Status pengecualian tetap dibaca.",
-      "Tombol Buka Private DNS tidak lagi gagal diam-diam di ColorOS/realme: aplikasi mencoba layar Private DNS, lalu Jaringan & internet, lalu Setelan, dan memberi pesan bila harus memilih Private DNS manual.",
-      "Koleksi dan Riwayat memeriksa keberadaan berkas sebelum memutar audio/video. Baris yang terbukti hilang dibersihkan, sedangkan berkas yang hanya tidak dapat diperiksa (izin berubah/provider sibuk) tidak dihapus."
-    ]
-  },
-  {
-    "versionCode": 98,
-    "versionName": "1.1.83",
-    "highlights": [
-      "Jangan Ganggu kini hanya bekerja di pemutar video: opsi Sembunyikan notifikasi saat menonton tidak lagi menyentuh pemutaran lagu, sehingga notifikasi seperti WhatsApp tetap masuk saat musik diputar.",
-      "Pengaturan → Baterai menampilkan status pengecualian optimasi baterai, tombol dialog sistem, dan langkah autostart sesuai merek HP, termasuk Realme, OPPO, Xiaomi, dan Samsung.",
-      "Pengaturan → Jaringan menampilkan DNS aktif, menguji latensi resolver, dan membuka Private DNS; tanpa VPN TubeFlow tidak mengganti DNS seluruh perangkat secara diam-diam.",
-      "Auto-play headset tetap berjalan proses-wide dan setiap sambungan tercatat di Pengaturan → Log aplikasi untuk memudahkan penelusuran."
-    ]
-  },
-  {
-    "versionCode": 97,
-    "versionName": "1.1.82",
-    "highlights": [
-      "Hapus folder di Koleksi kini benar-benar menghapus direktorinya: berkas dan subfolder dihapus lebih dulu, lalu direktorinya. Bila izin hanya baca, direktori dibiarkan dan alasannya ditampilkan.",
-      "Konfirmasi hapus folder menyebut bahwa subfolder, lirik, dan thumbnail ikut terhapus permanen; menu folder kini bernama Hapus folder, bukan Hapus isi folder.",
-      "TubeFlow kembali muncul di daftar akses Jangan Ganggu Android, jadi opsi menahan notifikasi melayang saat menonton film bisa dinyalakan.",
-      "Auto-play saat headset kabel tersambung tidak lagi hilang bila sesi pemutar baru dipulihkan: permintaan diulang sampai 3 detik dan setiap sambungan tercatat di Pengaturan → Log aplikasi."
-    ]
-  },
-  {
-    "versionCode": 96,
-    "versionName": "1.1.81",
-    "highlights": [
-      "Auto-play headset kabel/TWS tidak lagi dibuang saat aplikasi baru dibuka: permintaan menunggu pemulihan sesi jeda selesai sebelum memutar lagu terakhir.",
-      "Sambungan headset, output audio, dan hasil perencanaan antrean auto-play kini tercatat di Pengaturan → Log aplikasi, jadi penyebab musik tidak berbunyi bisa dilacak.",
-      "Notifikasi aplikasi lain tidak lagi melayang di atas film: pilihan opsional di Pengaturan → Pemutaran memakai Jangan Ganggu, notifikasi tetap masuk ke panel, dan setelan lama dipulihkan setelah menonton.",
-      "Pengaturan → Pemutaran menampilkan status pengecualian baterai beserta tombol dialog sistemnya, karena penghemat baterai HP sering menghentikan proses sehingga auto-play headset tertunda.",
-      "Video yang berkasnya sudah dihapus tidak lagi berhenti dengan galat IO umum: MediaStore Android 10–11 membungkus FileNotFoundException, dan pesannya kini menyebut file yang hilang."
-    ]
-  },
-  {
-    "versionCode": 95,
-    "versionName": "1.1.80",
-    "highlights": [
-      "Menu Pengaturan → Log aplikasi menampilkan aktivitas mesin, unduhan, serta pemutar audio/video di satu tempat, dengan tingkat, kategori, waktu, dan detail galat yang dapat diperluas.",
-      "Log disimpan lokal sebagai berkas bergilir dan dibatasi ukurannya; URL, path, token, serta cookie disamarkan sebelum ditulis maupun dibagikan.",
-      "Galat tak tertangani ikut dicatat sebelum aplikasi berhenti, sehingga penyebab masalah tetap terbaca saat TubeFlow dibuka kembali."
-    ]
-  },
-  {
-    "versionCode": 94,
-    "versionName": "1.1.79",
-    "highlights": [
-      "Mode rasio video kini mengikuti MX Player: 100%, Pas ke layar, Rentangkan, dan Potong. Tidak ada lagi mode Isi layar yang otomatis memotong tepi atas.",
-      "Pas ke layar menampilkan seluruh frame tanpa potongan, Rentangkan memenuhi layar tanpa membuang isi gambar, dan hanya Potong yang memangkas tepi secara merata di tengah.",
-      "Nilai mode lama Isi layar dan Zoom kembali ke Pas ke layar, jadi pembaruan ini tidak mewarisi potongan yang tidak diinginkan.",
-      "Unduhan video vertikal seperti Instagram tidak lagi ditolak karena tinggi piksel nyata; isian link baru dibersihkan setelah antrean benar-benar dibuat dan kegagalan menampilkan pesan yang jelas.",
-      "Lirik audio kembali ke baris awal begitu lagu berganti, termasuk saat lagu baru belum punya lirik tersinkron; posisi gulir lagu sebelumnya tidak terbawa.",
-      "Panel antrean video di ponsel kini lebih ringkas dan judul panjang berjalan otomatis, jadi daftar tidak lagi menutupi hampir seluruh layar.",
-      "Pemutaran video yang berhenti di indikator buffer dipulihkan otomatis: pemutar dibuka ulang di posisi yang sama, lalu beralih ke dekoder software bila perlu."
-    ]
-  },
-  {
-    "versionCode": 93,
-    "versionName": "1.1.78",
-    "highlights": [
-      "Mode Isi layar dan Zoom tidak lagi memotong hardsub di bagian bawah: area potong dikunci ke tepi bawah frame, jadi baris subtitle yang menempel di dasar video tetap terlihat di layar lebar.",
-      "Pemberitahuan dan hint rasio layar menjelaskan tepi mana yang hilang; mode Utuh tetap menampilkan seluruh gambar tanpa potongan."
-    ]
-  },
-  {
-    "versionCode": 92,
-    "versionName": "1.1.77",
-    "highlights": [
-      "Antrean yang tertahan di \"Menunggu giliran\" kini mengganti jadwal WorkManager setelah 45 detik bila syarat jaringan atau daya sudah terpenuhi, bukan hanya menunggu pekerjaan yang dianggap hidup.",
-      "Mengubah pilihan \"Hanya lewat WiFi\" atau \"Hanya saat mengisi daya\" langsung menjadwalkan ulang unduhan yang belum berjalan agar tidak terus menunggu syarat lama.",
-      "Kartu antrean menyebut alasan tunggu yang sebenarnya: koneksi internet, WiFi tidak berbayar, pengisian daya, atau kombinasinya; teks umum hanya muncul bila tidak ada syarat yang tertahan."
-    ]
-  },
-  {
-    "versionCode": 91,
-    "versionName": "1.1.76",
-    "highlights": [
-      "Pemeriksaan katalog saat aplikasi dibuka dibatasi 100 berkas dan indeks ulang dilewati untuk berkas yang sudah sehat, jadi RAM dan waktu buka lebih ringan pada katalog besar.",
-      "Panel ringkasan Antrean dan Riwayat kini memakai satu kartu yang sama: ikon, judul, rincian, dan aksi massal di kanan; tema hanya mengganti warna, bukan susunannya.",
-      "Ganti nama folder di Koleksi kini memindahkan berkas ke direktori baru lewat MediaStore atau mengganti nama direktori SAF, lalu memetakan lirik, playlist, dan riwayat.",
-      "Rename folder menolak folder akar, folder campuran, dan folder baca-saja dengan pesan yang jelas; kegagalan pemetaan mengembalikan nama folder atau berkas yang sudah dipindah.",
-      "Label rasio video dibuat jujur: Utuh menampilkan seluruh gambar, Isi layar memotong tepi, dan Zoom memperbesar; sheet serta pemberitahuan menjelaskan efek potongnya.",
-      "Instalasi baru memakai tema Sistem, bukan Transformers, sehingga warna mengikuti pengaturan Android; pilihan tema pengguna lama tetap dipertahankan.",
-      "Menu titik tiga pada baris audio Koleksi tidak lagi mengulang Favorit dan Bagikan yang sudah tampil sebagai tombol cepat, jadi daftar aksi lebih ringkas.",
-      "Genre kosong tidak lagi ditulis ke tag audio, sehingga yt-dlp dapat mengisi genre dari kategori atau tag sumber; genre eksplisit tetap dipertahankan."
-    ]
-  },
-  {
-    "versionCode": 90,
-    "versionName": "1.1.75",
-    "highlights": [
-      "Antrean dan Riwayat di tab Download kini punya tab sendiri: memilih salah satu menyembunyikan yang lain, jumlah item tampil di judul tab, dan kata kunci pencarian dipisah per tab.",
-      "Antrean playlist tidak lagi tertahan di \"Menunggu giliran\": job yang kehilangan jadwal dijadwalkan ulang otomatis, dan kolom link langsung melepas kursor setelah antrean dikirim.",
-      "Panel aksi baris Antrean dan Riwayat memakai satu menu titik tiga yang sama, jadi Jeda/Batalkan serta Putar/Hapus file punya susunan, ikon, dan warna yang seragam.",
-      "Tekan lama folder Koleksi membuka dialog aksi ringkas di tengah layar dengan lebar menyesuaikan layar, bukan lembar penuh dari bawah.",
-      "Sesi login YouTube dipulihkan saat aplikasi dibuka, sehingga akun yang sudah masuk tidak tampak logout sendiri setelah aplikasi ditutup.",
-      "Tekan lama kartu folder Koleksi untuk membuka aksi: buka, putar semua lagu, detail jumlah dan ukuran, ganti nama tampilan, atau hapus seluruh isi folder tanpa menghapus folder fisiknya.",
-      "Kartu antrean di tab Download kini ringkas seperti Riwayat dan Koleksi: jeda, lanjutkan, batalkan, coba lagi, atau hapus ada di menu titik tiga, sedangkan progres dan fase tetap terlihat.",
-      "Baris audio Koleksi mendapat tombol hati favorit dan bagikan di samping ikon lirik tanpa membuka menu; video tetap memakai penanda hati kecil dan hati audio tidak tampil ganda.",
-      "Tab Alat tidak lagi menampilkan kartu kosong milik Koleksi; pesannya membedakan katalog kosong, katalog video saja, dan berkas tidak terbaca, serta tidak muncul sebelum data selesai dimuat.",
-      "Judul dan keterangan baris Koleksi serta kartu Riwayat kembali tampil penuh dan bergulir bila terpotong; pada 1.1.71 kolom teks terukur nol sehingga hanya sampul dan ikon yang terlihat.",
-      "Semua daftar Koleksi memakai baris ringkas dengan nama file dan ikon lirik/subtitle, grid folder tiga sampai empat kolom, serta tombol back bertahap; kartu Riwayat ikut diringkas.",
-      "Antrean putar audio dan video memakai baris yang sama; antrean video tampil sebagai kartu di sisi kanan pemutar, dan opsi pemutar dikelompokkan agar mudah dipindai.",
-      "Equalizer otomatis pemutar audio mengikuti genre dari tag file (Bass, Elektronik, Rock, Pop, Jazz, Klasik, Akustik, Vokal); pemutar video tidak terpengaruh.",
-      "Pengaturan → Akun & login menyediakan login YouTube untuk video yang membutuhkan akun; cookie disimpan terenkripsi dan hanya dipakai untuk tautan YouTube/Google.",
-      "Menghapus file di folder koleksi dari pemilih folder kini berhasil karena folder menyimpan izin baca+tulis; folder lama yang hanya baca ditandai dan pesan hapus menjelaskan cara memperbaikinya.",
-      "Notifikasi progres unduhan dibersihkan saat pekerjaan selesai atau dibatalkan; satu judul dari playlist tidak lagi dibuatkan folder khusus, dan label playlist YouTube tidak menyebut episode.",
-      "Ikon favorit selalu tampil di kartu Koleksi sejak awal, termasuk untuk video, dan pembersihan folder meminta akses baru bila izin tulis sudah kedaluwarsa."
-    ]
-  },
-  {
-    "versionCode": 84,
-    "versionName": "1.1.69",
-    "highlights": [
-      "Indikator buffer tidak lagi berkedip saat ExoPlayer mengisi ulang buffer sekejap; spinner baru muncul setelah buffer bertahan 300 ms.",
-      "Pengaturan antrean kini menyediakan pilihan hanya lewat WiFi dan hanya saat mengisi daya, sementara perilaku default tetap seperti sebelumnya.",
-      "Folder koleksi menampilkan izin yang hilang dan tombol periksa ulang indeks; melepas folder tetap hanya membersihkan indeks, bukan file."
-    ]
-  },
-  {
-    "versionCode": 83,
-    "versionName": "1.1.68",
-    "highlights": [
-      "Pemutaran video tidak lagi tersendat berkala: pipeline efek warna hanya dibangun ulang saat pengaturan benar-benar berubah, bukan setiap tick progres.",
-      "Mode picture-in-picture kembali berjalan tanpa galat dekoder karena pemutar tidak lagi dilepas saat jendela PiP aktif.",
-      "Gambar di layar penuh tidak terpotong di tepi sehingga hard sub tetap utuh, dan tema Transformers serta Cyberpunk kini konsisten di kontrol pemutar, lencana ikon, dan baris playlist."
-    ]
-  },
-  {
-    "versionCode": 82,
-    "versionName": "1.1.67",
-    "highlights": [
-      "Tautan pendek Bstation (bili.im) kini dibuka ke halaman season atau episode aslinya, sehingga pemilih episode dan unduhan berjalan seperti tautan bilibili.tv.",
-      "Resolver hanya meneruskan URL kanonis Bstation yang sah; tautan pendek rusak atau halaman asing tetap ditolak dengan pesan yang jelas."
-    ]
-  },
-  {
-    "versionCode": 81,
-    "versionName": "1.1.66",
-    "highlights": [
-      "Tema Transformers kini menyatukan header pemutar penuh, sampul bersudut, kontrol, dan antrean putar dengan aksen baja navy, biru elektrik, serta merah.",
-      "Antrean unduhan tampil sebagai banner berikon dengan aksi massal; dialog memakai judul berikon dan garis aksen yang konsisten.",
-      "Layar video ikut memakai lambang Transformers dan panel opsi bersudut, sementara tema lain tetap mempertahankan tampilan lamanya."
-    ]
-  },
-  {
-    "versionCode": 80,
-    "versionName": "1.1.65",
-    "highlights": [
-      "Folder di Koleksi tampil sebagai kartu dua kolom; ketuk kartu untuk membuka isinya, lalu kembali lewat breadcrumb.",
-      "Menu Alat kini berupa grid dua kolom tanpa tombol tambahan; ketuk kartu alat untuk langsung membuka pilihannya.",
-      "Kategori Pengaturan memakai kartu dua kolom yang konsisten dengan menu Alat agar daftar lebih ringkas dan mudah dipindai."
-    ]
-  },
-  {
-    "versionCode": 79,
-    "versionName": "1.1.64",
-    "highlights": [
-      "Header folder di tab Koleksi kini bisa diketuk untuk melipat atau membuka isi grup.",
-      "Status lipat diingat selama sesi, termasuk saat berpindah tab, mengganti filter, atau memuat halaman berikutnya.",
-      "Jumlah item dan header lengket tetap tampil saat grup dilipat, jadi ringkasan folder tidak hilang."
-    ]
-  },
-  {
-    "versionCode": 78,
-    "versionName": "1.1.63",
-    "highlights": [
-      "Tab Koleksi kini mengelompokkan media per folder dengan header lengket saat daftar digulir.",
-      "Header folder menampilkan jumlah item dari seluruh database, bukan hanya halaman yang sudah dimuat.",
-      "Audio dan video dari folder berbeda tidak lagi tercampur dalam satu daftar tanpa penanda."
-    ]
-  },
-  {
-    "versionCode": 77,
-    "versionName": "1.1.62",
-    "highlights": [
-      "Berkas yang belakangan masuk ke folder koleksi kini muncul otomatis di katalog tanpa menekan Segarkan.",
-      "Folder tambahan dipindai ulang saat aplikasi kembali aktif atau tab Koleksi dibuka, dengan jeda agar tidak berulang.",
-      "Folder yang sudah ditambahkan tidak perlu dipilih ulang untuk melihat item baru."
-    ]
-  },
-  {
-    "versionCode": 76,
-    "versionName": "1.1.61",
-    "highlights": [
-      "Kolom tautan kini punya tombol × dan melepas fokus saat diketuk di luar, jadi kursor tidak tertinggal di isian.",
-      "Contoh domain menjadi baris logo merek yang bisa digeser; logo yang sama tampil di Antrean, Riwayat, dan Pustaka.",
-      "Banner pemberitahuan muncul saat rilis yt-dlp terbaru tersedia, diperiksa paling sering sekali sehari.",
-      "Pisah vokal memakai dua kolom waktu: mulai dan akhir, dengan akhir terisi otomatis 30 detik dan bisa diubah.",
-      "Entri playlist yang videonya sudah dihapus atau privat dilewati otomatis tanpa muncul sebagai kegagalan antrean; inspeksi playlist juga tidak lagi memuat video mati.",
-      "Video yang dibatasi wilayah dikenali sebagai kegagalan geo, jadi tidak ikut dilewati sebagai video hilang.",
-      "Pencarian unduhan menempel di atas Antrean dan Riwayat; tata letak unduhan dan kontrol pemutar dirapikan.",
-      "Kontrol pemutar tidak muncul sendiri saat buffering sesaat; spinner hanya tampil ketika video benar-benar menunggu data, bukan saat buffer latar diisi ulang.",
-      "Pengaturan → Penyimpanan dapat menambahkan folder koleksi lain (maks. 8, mis. kartu memori); melepas folder hanya membersihkan indeks, file tetap utuh.",
-      "Teks hak cipta diperjelas dan disclaimer lama dihapus."
-    ]
-  },
-  {
-    "versionCode": 73,
-    "versionName": "1.1.58",
-    "highlights": [
-      "Tautan post video publik Threads dari threads.com dan threads.net kini bisa diperiksa dan diunduh.",
-      "Extractor Threads terbatas pada URL post/share yang didukung; post privat dan post tanpa video tidak didukung."
-    ]
-  },
-  {
-    "versionCode": 72,
-    "versionName": "1.1.57",
-    "highlights": [
-      "Tema Cyberpunk baru menghadirkan palet neon turquoise, cyan, dan magenta di atas latar navy.",
-      "Kartu alat, koleksi, mini player, navigasi, dan header dirapikan agar panel penting lebih mudah dipindai."
-    ]
-  },
-  {
-    "versionCode": 71,
-    "versionName": "1.1.56",
-    "highlights": [
-      "Tab keempat Alat menyatukan ubah nama massal, tag katalog, sinkron lirik, dan karaoke dalam satu layar.",
-      "Karaoke dapat diproses satu lagu atau massal langsung dari tab Alat tanpa membuka pemutar lebih dulu.",
-      "Force close saat membuka ubah nama massal dan ketuk waktu lirik diperbaiki."
-    ]
-  },
-  {
-    "versionCode": 70,
-    "versionName": "1.1.55",
-    "highlights": [
-      "Tombol dekoder di kontrol cepat kini langsung berganti mode tanpa membuka panel pilihan."
-    ]
-  },
-  {
-    "versionCode": 69,
-    "versionName": "1.1.54",
-    "highlights": [
-      "Layar pembuka mengikuti identitas TubeFlow pada tema terang dan gelap."
-    ]
-  },
-  {
-    "versionCode": 68,
-    "versionName": "1.1.53",
-    "highlights": [
-      "Tampilan TubeFlow dirapikan dengan warna, permukaan, dan kontrol yang lebih konsisten.",
-      "Ikon aplikasi dan layar pembuka kini memakai identitas visual TubeFlow."
-    ]
-  },
-  {
-    "versionCode": 66,
-    "versionName": "1.1.51",
-    "highlights": [
-      "Shortcut Pemutar audio langsung membuka pemutar dan memulihkan lagu terakhir; Pemutar video langsung membuka video terakhir.",
-      "Pemulihan decoder video lebih andal: decoder yang direbut sistem, posisi tonton setelah error, dan Coba lagi yang kembali ke jalur perangkat.",
-      "Ikon dekoder kembali tersedia di panel pengaturan video yang bisa dibuka-tutup.",
-      "Pemilih subtitle tidak lagi memicu jendela Picture-in-Picture saat video sedang diputar."
-    ]
-  },
-  {
-    "versionCode": 65,
-    "versionName": "1.1.50",
-    "highlights": [
-      "Kontrol pemutar video kini berupa ikon ringkas; ketuk untuk melihat status dan mengganti opsi.",
-      "Mode Penuh memotong tepi layar tanpa distorsi, sedangkan Zoom memperbesar 1,25×.",
-      "Pintasan Unduh langsung memfokuskan kolom tautan dan Riwayat membuka daftar riwayat khusus.",
-      "Catatan rilis kini dibaca dari aset JSON sehingga sorotan versi baru lebih mudah ditambahkan."
-    ]
-  },
-  {
-    "versionCode": 64,
-    "versionName": "1.1.49",
-    "highlights": [
-      "Berkas yang dibuka dari aplikasi lain diputar bersama media sejenis di folder yang sama, jadi tombol berikut/sebelumnya tetap berguna.",
-      "Tahan ikon launcher untuk pintasan Unduh, Audio, Video, dan Riwayat.",
-      "Kelola playlist lebih rapi dan menampilkan jumlah lagu tiap playlist.",
-      "Layar Ringkasan diringkas jadi empat blok; angka rinci dan penjelasannya ada di tombol Lihat detail.",
-      "Mode Penuh video memotong tepi layar tanpa distorsi; Zoom tetap memperbesar 1,25×.",
-      "Pintasan launcher Unduh langsung memfokuskan kolom tautan, dan Riwayat membuka daftar riwayat khusus."
-    ]
-  },
-  {
-    "versionCode": 63,
-    "versionName": "1.1.48",
-    "highlights": [
-      "Klip Status tidak lagi dibatasi 30 detik: geser awal dan akhir sendiri, berguna juga untuk dikirim ke chat.",
-      "Batas waktu FFmpeg kini mengikuti panjang klip yang dipilih."
-    ]
-  },
-  {
-    "versionCode": 62,
-    "versionName": "1.1.47",
-    "highlights": [
-      "Pemilihan klip Status memakai satu bilah rentang: geser tiap ujung atau geser bagian tengah untuk memindahkan seluruh klip."
-    ]
-  }
+  "versionName": "1.1.87",
+  "highlights": [
+   "APK ARM64 kini jauh lebih kecil karena FFmpeg dibangun ulang hanya dengan codec dan filter yang dipakai TubeFlow, sehingga unduhan lebih cepat dan penyimpanan lebih lega.",
+   "Payload Python dipangkas dari komponen build, duplikat engine, dan modul stdlib yang tidak dipakai, lalu dex dikompres; data unduhan, koleksi, riwayat, dan pengaturan tidak berubah.",
+   "Merge video, ekstraksi audio MP3/M4A/Opus/FLAC/WAV, sampul, subtitle, klip status, dan karaoke tetap memakai FFmpeg lokal yang sama; pengujian perangkat tetap diperlukan."
+  ]
+ },
+ {
+  "versionCode": 101,
+  "versionName": "1.1.86",
+  "highlights": [
+   "Pemeriksaan rilis kini mencocokkan tag, versi aplikasi, catatan rilis, dan ringkasan README sebelum APK dibangun, sehingga APK tidak bisa tertukar versi.",
+   "Tidak ada perubahan pada unduhan, pemutaran, koleksi, atau pengaturan; pembaruan ini hanya memperkuat konsistensi paket rilis yang diunduh."
+  ]
+ },
+ {
+  "versionCode": 100,
+  "versionName": "1.1.85",
+  "highlights": [
+   "Koleksi terasa lebih ringan: pemeriksaan ketersediaan berkas tidak lagi membaca ulang metadata dan sampul setiap kali layar dibuka, dan sapuan otomatis dijarangkan agar baterai lebih hemat.",
+   "Tombol Putar langsung merespons meski aplikasi sedang memindai folder. Sebelumnya aksi bisa terasa tidak jalan sampai pemindaian selesai.",
+   "Berkas yang dihapus dari aplikasi lain di subfolder Download/TubeFlow kini ikut dibersihkan dari Koleksi, bukan hanya yang ada di folder utama.",
+   "Pemindaian katalog memakai kueri ringan, jadi perangkat dengan koleksi besar tidak lagi memuat seluruh data berkas hanya untuk memeriksa ketersediaan."
+  ]
+ },
+ {
+  "versionCode": 99,
+  "versionName": "1.1.84",
+  "highlights": [
+   "Panduan baterai hanya ada di Baterai & latar belakang dan membuka Info aplikasi TubeFlow. Atur Baterai/Aktivitas latar belakang dan Autostart di sana; tombol ganda di Pemutaran dihapus.",
+   "Izin REQUEST_IGNORE_BATTERY_OPTIMIZATIONS dihapus dari APK karena dibatasi Google dan sering memicu peringatan Play Protect pada APK sideload. Status pengecualian tetap dibaca.",
+   "Tombol Buka Private DNS tidak lagi gagal diam-diam di ColorOS/realme: aplikasi mencoba layar Private DNS, lalu Jaringan & internet, lalu Setelan, dan memberi pesan bila harus memilih Private DNS manual.",
+   "Koleksi dan Riwayat memeriksa keberadaan berkas sebelum memutar audio/video. Baris yang terbukti hilang dibersihkan, sedangkan berkas yang hanya tidak dapat diperiksa (izin berubah/provider sibuk) tidak dihapus."
+  ]
+ },
+ {
+  "versionCode": 98,
+  "versionName": "1.1.83",
+  "highlights": [
+   "Jangan Ganggu kini hanya bekerja di pemutar video: opsi Sembunyikan notifikasi saat menonton tidak lagi menyentuh pemutaran lagu, sehingga notifikasi seperti WhatsApp tetap masuk saat musik diputar.",
+   "Pengaturan → Baterai menampilkan status pengecualian optimasi baterai, tombol dialog sistem, dan langkah autostart sesuai merek HP, termasuk Realme, OPPO, Xiaomi, dan Samsung.",
+   "Pengaturan → Jaringan menampilkan DNS aktif, menguji latensi resolver, dan membuka Private DNS; tanpa VPN TubeFlow tidak mengganti DNS seluruh perangkat secara diam-diam.",
+   "Auto-play headset tetap berjalan proses-wide dan setiap sambungan tercatat di Pengaturan → Log aplikasi untuk memudahkan penelusuran."
+  ]
+ },
+ {
+  "versionCode": 97,
+  "versionName": "1.1.82",
+  "highlights": [
+   "Hapus folder di Koleksi kini benar-benar menghapus direktorinya: berkas dan subfolder dihapus lebih dulu, lalu direktorinya. Bila izin hanya baca, direktori dibiarkan dan alasannya ditampilkan.",
+   "Konfirmasi hapus folder menyebut bahwa subfolder, lirik, dan thumbnail ikut terhapus permanen; menu folder kini bernama Hapus folder, bukan Hapus isi folder.",
+   "TubeFlow kembali muncul di daftar akses Jangan Ganggu Android, jadi opsi menahan notifikasi melayang saat menonton film bisa dinyalakan.",
+   "Auto-play saat headset kabel tersambung tidak lagi hilang bila sesi pemutar baru dipulihkan: permintaan diulang sampai 3 detik dan setiap sambungan tercatat di Pengaturan → Log aplikasi."
+  ]
+ },
+ {
+  "versionCode": 96,
+  "versionName": "1.1.81",
+  "highlights": [
+   "Auto-play headset kabel/TWS tidak lagi dibuang saat aplikasi baru dibuka: permintaan menunggu pemulihan sesi jeda selesai sebelum memutar lagu terakhir.",
+   "Sambungan headset, output audio, dan hasil perencanaan antrean auto-play kini tercatat di Pengaturan → Log aplikasi, jadi penyebab musik tidak berbunyi bisa dilacak.",
+   "Notifikasi aplikasi lain tidak lagi melayang di atas film: pilihan opsional di Pengaturan → Pemutaran memakai Jangan Ganggu, notifikasi tetap masuk ke panel, dan setelan lama dipulihkan setelah menonton.",
+   "Pengaturan → Pemutaran menampilkan status pengecualian baterai beserta tombol dialog sistemnya, karena penghemat baterai HP sering menghentikan proses sehingga auto-play headset tertunda.",
+   "Video yang berkasnya sudah dihapus tidak lagi berhenti dengan galat IO umum: MediaStore Android 10–11 membungkus FileNotFoundException, dan pesannya kini menyebut file yang hilang."
+  ]
+ },
+ {
+  "versionCode": 95,
+  "versionName": "1.1.80",
+  "highlights": [
+   "Menu Pengaturan → Log aplikasi menampilkan aktivitas mesin, unduhan, serta pemutar audio/video di satu tempat, dengan tingkat, kategori, waktu, dan detail galat yang dapat diperluas.",
+   "Log disimpan lokal sebagai berkas bergilir dan dibatasi ukurannya; URL, path, token, serta cookie disamarkan sebelum ditulis maupun dibagikan.",
+   "Galat tak tertangani ikut dicatat sebelum aplikasi berhenti, sehingga penyebab masalah tetap terbaca saat TubeFlow dibuka kembali."
+  ]
+ },
+ {
+  "versionCode": 94,
+  "versionName": "1.1.79",
+  "highlights": [
+   "Mode rasio video kini mengikuti MX Player: 100%, Pas ke layar, Rentangkan, dan Potong. Tidak ada lagi mode Isi layar yang otomatis memotong tepi atas.",
+   "Pas ke layar menampilkan seluruh frame tanpa potongan, Rentangkan memenuhi layar tanpa membuang isi gambar, dan hanya Potong yang memangkas tepi secara merata di tengah.",
+   "Nilai mode lama Isi layar dan Zoom kembali ke Pas ke layar, jadi pembaruan ini tidak mewarisi potongan yang tidak diinginkan.",
+   "Unduhan video vertikal seperti Instagram tidak lagi ditolak karena tinggi piksel nyata; isian link baru dibersihkan setelah antrean benar-benar dibuat dan kegagalan menampilkan pesan yang jelas.",
+   "Lirik audio kembali ke baris awal begitu lagu berganti, termasuk saat lagu baru belum punya lirik tersinkron; posisi gulir lagu sebelumnya tidak terbawa.",
+   "Panel antrean video di ponsel kini lebih ringkas dan judul panjang berjalan otomatis, jadi daftar tidak lagi menutupi hampir seluruh layar.",
+   "Pemutaran video yang berhenti di indikator buffer dipulihkan otomatis: pemutar dibuka ulang di posisi yang sama, lalu beralih ke dekoder software bila perlu."
+  ]
+ },
+ {
+  "versionCode": 93,
+  "versionName": "1.1.78",
+  "highlights": [
+   "Mode Isi layar dan Zoom tidak lagi memotong hardsub di bagian bawah: area potong dikunci ke tepi bawah frame, jadi baris subtitle yang menempel di dasar video tetap terlihat di layar lebar.",
+   "Pemberitahuan dan hint rasio layar menjelaskan tepi mana yang hilang; mode Utuh tetap menampilkan seluruh gambar tanpa potongan."
+  ]
+ },
+ {
+  "versionCode": 92,
+  "versionName": "1.1.77",
+  "highlights": [
+   "Antrean yang tertahan di \"Menunggu giliran\" kini mengganti jadwal WorkManager setelah 45 detik bila syarat jaringan atau daya sudah terpenuhi, bukan hanya menunggu pekerjaan yang dianggap hidup.",
+   "Mengubah pilihan \"Hanya lewat WiFi\" atau \"Hanya saat mengisi daya\" langsung menjadwalkan ulang unduhan yang belum berjalan agar tidak terus menunggu syarat lama.",
+   "Kartu antrean menyebut alasan tunggu yang sebenarnya: koneksi internet, WiFi tidak berbayar, pengisian daya, atau kombinasinya; teks umum hanya muncul bila tidak ada syarat yang tertahan."
+  ]
+ },
+ {
+  "versionCode": 91,
+  "versionName": "1.1.76",
+  "highlights": [
+   "Pemeriksaan katalog saat aplikasi dibuka dibatasi 100 berkas dan indeks ulang dilewati untuk berkas yang sudah sehat, jadi RAM dan waktu buka lebih ringan pada katalog besar.",
+   "Panel ringkasan Antrean dan Riwayat kini memakai satu kartu yang sama: ikon, judul, rincian, dan aksi massal di kanan; tema hanya mengganti warna, bukan susunannya.",
+   "Ganti nama folder di Koleksi kini memindahkan berkas ke direktori baru lewat MediaStore atau mengganti nama direktori SAF, lalu memetakan lirik, playlist, dan riwayat.",
+   "Rename folder menolak folder akar, folder campuran, dan folder baca-saja dengan pesan yang jelas; kegagalan pemetaan mengembalikan nama folder atau berkas yang sudah dipindah.",
+   "Label rasio video dibuat jujur: Utuh menampilkan seluruh gambar, Isi layar memotong tepi, dan Zoom memperbesar; sheet serta pemberitahuan menjelaskan efek potongnya.",
+   "Instalasi baru memakai tema Sistem, bukan Transformers, sehingga warna mengikuti pengaturan Android; pilihan tema pengguna lama tetap dipertahankan.",
+   "Menu titik tiga pada baris audio Koleksi tidak lagi mengulang Favorit dan Bagikan yang sudah tampil sebagai tombol cepat, jadi daftar aksi lebih ringkas.",
+   "Genre kosong tidak lagi ditulis ke tag audio, sehingga yt-dlp dapat mengisi genre dari kategori atau tag sumber; genre eksplisit tetap dipertahankan."
+  ]
+ },
+ {
+  "versionCode": 90,
+  "versionName": "1.1.75",
+  "highlights": [
+   "Antrean dan Riwayat di tab Download kini punya tab sendiri: memilih salah satu menyembunyikan yang lain, jumlah item tampil di judul tab, dan kata kunci pencarian dipisah per tab.",
+   "Antrean playlist tidak lagi tertahan di \"Menunggu giliran\": job yang kehilangan jadwal dijadwalkan ulang otomatis, dan kolom link langsung melepas kursor setelah antrean dikirim.",
+   "Panel aksi baris Antrean dan Riwayat memakai satu menu titik tiga yang sama, jadi Jeda/Batalkan serta Putar/Hapus file punya susunan, ikon, dan warna yang seragam.",
+   "Tekan lama folder Koleksi membuka dialog aksi ringkas di tengah layar dengan lebar menyesuaikan layar, bukan lembar penuh dari bawah.",
+   "Sesi login YouTube dipulihkan saat aplikasi dibuka, sehingga akun yang sudah masuk tidak tampak logout sendiri setelah aplikasi ditutup.",
+   "Tekan lama kartu folder Koleksi untuk membuka aksi: buka, putar semua lagu, detail jumlah dan ukuran, ganti nama tampilan, atau hapus seluruh isi folder tanpa menghapus folder fisiknya.",
+   "Kartu antrean di tab Download kini ringkas seperti Riwayat dan Koleksi: jeda, lanjutkan, batalkan, coba lagi, atau hapus ada di menu titik tiga, sedangkan progres dan fase tetap terlihat.",
+   "Baris audio Koleksi mendapat tombol hati favorit dan bagikan di samping ikon lirik tanpa membuka menu; video tetap memakai penanda hati kecil dan hati audio tidak tampil ganda.",
+   "Tab Alat tidak lagi menampilkan kartu kosong milik Koleksi; pesannya membedakan katalog kosong, katalog video saja, dan berkas tidak terbaca, serta tidak muncul sebelum data selesai dimuat.",
+   "Judul dan keterangan baris Koleksi serta kartu Riwayat kembali tampil penuh dan bergulir bila terpotong; pada 1.1.71 kolom teks terukur nol sehingga hanya sampul dan ikon yang terlihat.",
+   "Semua daftar Koleksi memakai baris ringkas dengan nama file dan ikon lirik/subtitle, grid folder tiga sampai empat kolom, serta tombol back bertahap; kartu Riwayat ikut diringkas.",
+   "Antrean putar audio dan video memakai baris yang sama; antrean video tampil sebagai kartu di sisi kanan pemutar, dan opsi pemutar dikelompokkan agar mudah dipindai.",
+   "Equalizer otomatis pemutar audio mengikuti genre dari tag file (Bass, Elektronik, Rock, Pop, Jazz, Klasik, Akustik, Vokal); pemutar video tidak terpengaruh.",
+   "Pengaturan → Akun & login menyediakan login YouTube untuk video yang membutuhkan akun; cookie disimpan terenkripsi dan hanya dipakai untuk tautan YouTube/Google.",
+   "Menghapus file di folder koleksi dari pemilih folder kini berhasil karena folder menyimpan izin baca+tulis; folder lama yang hanya baca ditandai dan pesan hapus menjelaskan cara memperbaikinya.",
+   "Notifikasi progres unduhan dibersihkan saat pekerjaan selesai atau dibatalkan; satu judul dari playlist tidak lagi dibuatkan folder khusus, dan label playlist YouTube tidak menyebut episode.",
+   "Ikon favorit selalu tampil di kartu Koleksi sejak awal, termasuk untuk video, dan pembersihan folder meminta akses baru bila izin tulis sudah kedaluwarsa."
+  ]
+ },
+ {
+  "versionCode": 84,
+  "versionName": "1.1.69",
+  "highlights": [
+   "Indikator buffer tidak lagi berkedip saat ExoPlayer mengisi ulang buffer sekejap; spinner baru muncul setelah buffer bertahan 300 ms.",
+   "Pengaturan antrean kini menyediakan pilihan hanya lewat WiFi dan hanya saat mengisi daya, sementara perilaku default tetap seperti sebelumnya.",
+   "Folder koleksi menampilkan izin yang hilang dan tombol periksa ulang indeks; melepas folder tetap hanya membersihkan indeks, bukan file."
+  ]
+ },
+ {
+  "versionCode": 83,
+  "versionName": "1.1.68",
+  "highlights": [
+   "Pemutaran video tidak lagi tersendat berkala: pipeline efek warna hanya dibangun ulang saat pengaturan benar-benar berubah, bukan setiap tick progres.",
+   "Mode picture-in-picture kembali berjalan tanpa galat dekoder karena pemutar tidak lagi dilepas saat jendela PiP aktif.",
+   "Gambar di layar penuh tidak terpotong di tepi sehingga hard sub tetap utuh, dan tema Transformers serta Cyberpunk kini konsisten di kontrol pemutar, lencana ikon, dan baris playlist."
+  ]
+ },
+ {
+  "versionCode": 82,
+  "versionName": "1.1.67",
+  "highlights": [
+   "Tautan pendek Bstation (bili.im) kini dibuka ke halaman season atau episode aslinya, sehingga pemilih episode dan unduhan berjalan seperti tautan bilibili.tv.",
+   "Resolver hanya meneruskan URL kanonis Bstation yang sah; tautan pendek rusak atau halaman asing tetap ditolak dengan pesan yang jelas."
+  ]
+ },
+ {
+  "versionCode": 81,
+  "versionName": "1.1.66",
+  "highlights": [
+   "Tema Transformers kini menyatukan header pemutar penuh, sampul bersudut, kontrol, dan antrean putar dengan aksen baja navy, biru elektrik, serta merah.",
+   "Antrean unduhan tampil sebagai banner berikon dengan aksi massal; dialog memakai judul berikon dan garis aksen yang konsisten.",
+   "Layar video ikut memakai lambang Transformers dan panel opsi bersudut, sementara tema lain tetap mempertahankan tampilan lamanya."
+  ]
+ },
+ {
+  "versionCode": 80,
+  "versionName": "1.1.65",
+  "highlights": [
+   "Folder di Koleksi tampil sebagai kartu dua kolom; ketuk kartu untuk membuka isinya, lalu kembali lewat breadcrumb.",
+   "Menu Alat kini berupa grid dua kolom tanpa tombol tambahan; ketuk kartu alat untuk langsung membuka pilihannya.",
+   "Kategori Pengaturan memakai kartu dua kolom yang konsisten dengan menu Alat agar daftar lebih ringkas dan mudah dipindai."
+  ]
+ },
+ {
+  "versionCode": 79,
+  "versionName": "1.1.64",
+  "highlights": [
+   "Header folder di tab Koleksi kini bisa diketuk untuk melipat atau membuka isi grup.",
+   "Status lipat diingat selama sesi, termasuk saat berpindah tab, mengganti filter, atau memuat halaman berikutnya.",
+   "Jumlah item dan header lengket tetap tampil saat grup dilipat, jadi ringkasan folder tidak hilang."
+  ]
+ },
+ {
+  "versionCode": 78,
+  "versionName": "1.1.63",
+  "highlights": [
+   "Tab Koleksi kini mengelompokkan media per folder dengan header lengket saat daftar digulir.",
+   "Header folder menampilkan jumlah item dari seluruh database, bukan hanya halaman yang sudah dimuat.",
+   "Audio dan video dari folder berbeda tidak lagi tercampur dalam satu daftar tanpa penanda."
+  ]
+ },
+ {
+  "versionCode": 77,
+  "versionName": "1.1.62",
+  "highlights": [
+   "Berkas yang belakangan masuk ke folder koleksi kini muncul otomatis di katalog tanpa menekan Segarkan.",
+   "Folder tambahan dipindai ulang saat aplikasi kembali aktif atau tab Koleksi dibuka, dengan jeda agar tidak berulang.",
+   "Folder yang sudah ditambahkan tidak perlu dipilih ulang untuk melihat item baru."
+  ]
+ },
+ {
+  "versionCode": 76,
+  "versionName": "1.1.61",
+  "highlights": [
+   "Kolom tautan kini punya tombol × dan melepas fokus saat diketuk di luar, jadi kursor tidak tertinggal di isian.",
+   "Contoh domain menjadi baris logo merek yang bisa digeser; logo yang sama tampil di Antrean, Riwayat, dan Pustaka.",
+   "Banner pemberitahuan muncul saat rilis yt-dlp terbaru tersedia, diperiksa paling sering sekali sehari.",
+   "Pisah vokal memakai dua kolom waktu: mulai dan akhir, dengan akhir terisi otomatis 30 detik dan bisa diubah.",
+   "Entri playlist yang videonya sudah dihapus atau privat dilewati otomatis tanpa muncul sebagai kegagalan antrean; inspeksi playlist juga tidak lagi memuat video mati.",
+   "Video yang dibatasi wilayah dikenali sebagai kegagalan geo, jadi tidak ikut dilewati sebagai video hilang.",
+   "Pencarian unduhan menempel di atas Antrean dan Riwayat; tata letak unduhan dan kontrol pemutar dirapikan.",
+   "Kontrol pemutar tidak muncul sendiri saat buffering sesaat; spinner hanya tampil ketika video benar-benar menunggu data, bukan saat buffer latar diisi ulang.",
+   "Pengaturan → Penyimpanan dapat menambahkan folder koleksi lain (maks. 8, mis. kartu memori); melepas folder hanya membersihkan indeks, file tetap utuh.",
+   "Teks hak cipta diperjelas dan disclaimer lama dihapus."
+  ]
+ },
+ {
+  "versionCode": 73,
+  "versionName": "1.1.58",
+  "highlights": [
+   "Tautan post video publik Threads dari threads.com dan threads.net kini bisa diperiksa dan diunduh.",
+   "Extractor Threads terbatas pada URL post/share yang didukung; post privat dan post tanpa video tidak didukung."
+  ]
+ },
+ {
+  "versionCode": 72,
+  "versionName": "1.1.57",
+  "highlights": [
+   "Tema Cyberpunk baru menghadirkan palet neon turquoise, cyan, dan magenta di atas latar navy.",
+   "Kartu alat, koleksi, mini player, navigasi, dan header dirapikan agar panel penting lebih mudah dipindai."
+  ]
+ },
+ {
+  "versionCode": 71,
+  "versionName": "1.1.56",
+  "highlights": [
+   "Tab keempat Alat menyatukan ubah nama massal, tag katalog, sinkron lirik, dan karaoke dalam satu layar.",
+   "Karaoke dapat diproses satu lagu atau massal langsung dari tab Alat tanpa membuka pemutar lebih dulu.",
+   "Force close saat membuka ubah nama massal dan ketuk waktu lirik diperbaiki."
+  ]
+ },
+ {
+  "versionCode": 70,
+  "versionName": "1.1.55",
+  "highlights": [
+   "Tombol dekoder di kontrol cepat kini langsung berganti mode tanpa membuka panel pilihan."
+  ]
+ },
+ {
+  "versionCode": 69,
+  "versionName": "1.1.54",
+  "highlights": [
+   "Layar pembuka mengikuti identitas TubeFlow pada tema terang dan gelap."
+  ]
+ },
+ {
+  "versionCode": 68,
+  "versionName": "1.1.53",
+  "highlights": [
+   "Tampilan TubeFlow dirapikan dengan warna, permukaan, dan kontrol yang lebih konsisten.",
+   "Ikon aplikasi dan layar pembuka kini memakai identitas visual TubeFlow."
+  ]
+ },
+ {
+  "versionCode": 66,
+  "versionName": "1.1.51",
+  "highlights": [
+   "Shortcut Pemutar audio langsung membuka pemutar dan memulihkan lagu terakhir; Pemutar video langsung membuka video terakhir.",
+   "Pemulihan decoder video lebih andal: decoder yang direbut sistem, posisi tonton setelah error, dan Coba lagi yang kembali ke jalur perangkat.",
+   "Ikon dekoder kembali tersedia di panel pengaturan video yang bisa dibuka-tutup.",
+   "Pemilih subtitle tidak lagi memicu jendela Picture-in-Picture saat video sedang diputar."
+  ]
+ },
+ {
+  "versionCode": 65,
+  "versionName": "1.1.50",
+  "highlights": [
+   "Kontrol pemutar video kini berupa ikon ringkas; ketuk untuk melihat status dan mengganti opsi.",
+   "Mode Penuh memotong tepi layar tanpa distorsi, sedangkan Zoom memperbesar 1,25×.",
+   "Pintasan Unduh langsung memfokuskan kolom tautan dan Riwayat membuka daftar riwayat khusus.",
+   "Catatan rilis kini dibaca dari aset JSON sehingga sorotan versi baru lebih mudah ditambahkan."
+  ]
+ },
+ {
+  "versionCode": 64,
+  "versionName": "1.1.49",
+  "highlights": [
+   "Berkas yang dibuka dari aplikasi lain diputar bersama media sejenis di folder yang sama, jadi tombol berikut/sebelumnya tetap berguna.",
+   "Tahan ikon launcher untuk pintasan Unduh, Audio, Video, dan Riwayat.",
+   "Kelola playlist lebih rapi dan menampilkan jumlah lagu tiap playlist.",
+   "Layar Ringkasan diringkas jadi empat blok; angka rinci dan penjelasannya ada di tombol Lihat detail.",
+   "Mode Penuh video memotong tepi layar tanpa distorsi; Zoom tetap memperbesar 1,25×.",
+   "Pintasan launcher Unduh langsung memfokuskan kolom tautan, dan Riwayat membuka daftar riwayat khusus."
+  ]
+ },
+ {
+  "versionCode": 63,
+  "versionName": "1.1.48",
+  "highlights": [
+   "Klip Status tidak lagi dibatasi 30 detik: geser awal dan akhir sendiri, berguna juga untuk dikirim ke chat.",
+   "Batas waktu FFmpeg kini mengikuti panjang klip yang dipilih."
+  ]
+ },
+ {
+  "versionCode": 62,
+  "versionName": "1.1.47",
+  "highlights": [
+   "Pemilihan klip Status memakai satu bilah rentang: geser tiap ujung atau geser bagian tengah untuk memindahkan seluruh klip."
+  ]
+ }
 ]

@@ -96,6 +96,10 @@ interface MediaDao {
     @Query("SELECT DISTINCT folder FROM media_items ORDER BY folder LIMIT 250") fun folders(): Flow<List<String>>
     @Query("SELECT DISTINCT artist FROM media_items WHERE kind = 'AUDIO' AND artist != '' ORDER BY artist LIMIT 250") fun artists(): Flow<List<String>>
     @Query("SELECT DISTINCT album FROM media_items WHERE kind = 'AUDIO' AND album != '' ORDER BY album LIMIT 250") fun albums(): Flow<List<String>>
+    // Jumlah total untuk memberi keterangan saat pilihan filter dipotong di 250 entri.
+    @Query("SELECT COUNT(DISTINCT folder) FROM media_items") fun foldersTotal(): Flow<Int>
+    @Query("SELECT COUNT(DISTINCT artist) FROM media_items WHERE kind = 'AUDIO' AND artist != ''") fun artistsTotal(): Flow<Int>
+    @Query("SELECT COUNT(DISTINCT album) FROM media_items WHERE kind = 'AUDIO' AND album != ''") fun albumsTotal(): Flow<Int>
     @Query("""SELECT * FROM media_items WHERE (:kind = '' OR kind = :kind)
         AND (:folder = '' OR folder = :folder) AND (:artist = '' OR artist = :artist) AND (:album = '' OR album = :album)
         AND (:playlistId = '' OR EXISTS (SELECT 1 FROM playlist_members WHERE playlistId = :playlistId AND mediaUri = media_items.uri))

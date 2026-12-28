@@ -61,6 +61,9 @@ fun MediaLibraryScreen(
     val folders by model.folders.collectAsStateWithLifecycle()
     val artists by model.artists.collectAsStateWithLifecycle()
     val albums by model.albums.collectAsStateWithLifecycle()
+    val foldersTotal by model.foldersTotal.collectAsStateWithLifecycle()
+    val artistsTotal by model.artistsTotal.collectAsStateWithLifecycle()
+    val albumsTotal by model.albumsTotal.collectAsStateWithLifecycle()
     val folderCounts by model.folderCounts.collectAsStateWithLifecycle()
     val folderAliases = SettingsStore.folderAliases
     // Kartu folder memakai hitungan database penuh; halaman pertama hanya cadangan saat hitungan
@@ -330,6 +333,13 @@ fun MediaLibraryScreen(
                     onSelect = { model.filter(filter.copy(folder = it)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (foldersTotal > folders.size) {
+                    Text(
+                        "Menampilkan ${folders.size} dari $foldersTotal folder pertama di pilihan ini; folder lain tetap ada di Koleksi.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (filter.kind != "VIDEO") {
                     OptionMenu(
                         label = stringResource(R.string.library_playlists),
@@ -345,6 +355,13 @@ fun MediaLibraryScreen(
                         onSelect = { model.filter(filter.copy(artist = it)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (artistsTotal > artists.size) {
+                        Text(
+                            "Menampilkan ${artists.size} dari $artistsTotal artis pertama di pilihan ini.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     OptionMenu(
                         label = "Album",
                         options = listOf("" to "Semua album") + albums.map { it to it },
@@ -352,6 +369,13 @@ fun MediaLibraryScreen(
                         onSelect = { model.filter(filter.copy(album = it)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (albumsTotal > albums.size) {
+                        Text(
+                            "Menampilkan ${albums.size} dari $albumsTotal album pertama di pilihan ini.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 Text(
                     "Filter berlaku langsung pada daftar di belakang. Urutan dan folder juga tersedia untuk video.",
