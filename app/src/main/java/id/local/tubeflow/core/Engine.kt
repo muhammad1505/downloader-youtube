@@ -240,16 +240,40 @@ object Engine {
   // `--write-subs` diminta walau tidak ada yang ditulis (mode --skip-download): extractor yang membaca
   // subtitle lewat extract_subtitles() — BiliIntl/Bstation, antara lain — hanya mengisi daftar subtitle
   // di JSON dump bila subtitle diminta. Tanpa flag ini Bstation selalu tampak "tanpa subtitle".
-  val request = YoutubeDLRequest(url.trim()).addOption("--ignore-config").addOption("--no-colors").addOption("--no-playlist").addOption("--skip-download").addOption("--dump-single-json").addOption("--socket-timeout", 15)
-  // `--write-subs` hanya dibutuhkan extractor yang mengisi daftar subtitle lewat extract_subtitles()
-  // (Bstation/BiliIntl). YouTube sudah membawa daftar subtitle di JSON, jadi flag ini dilewati
-  // untuk host lain agar inspeksi tidak menambah permintaan yang tidak terpakai.
+  // Flag ini hanya dibutuhkan extractor yang mengisi daftar subtitle lewat extract_subtitles()
+  // (Bstation/BiliIntl). YouTube sudah membawa daftar subtitle di JSON, jadi dilewati untuk YouTube.
   val host = runCatching { java.net.URI(url.trim()).host?.lowercase() }.getOrNull().orEmpty()
-  if (BstationUrls.isHost(host) || host == "bilibili.com" || host.endsWith(".bilibili.com")) {
-   request.addOption("--write-subs")
+  val writeSubs = BstationUrls.isHost(host) || host == "bilibili.com" || host.endsWith(".bilibili.com")
+  fun freshRequest(extractorArgs: String? = null): YoutubeDLRequest {
+   val request = YoutubeDLRequest(url.trim()).addOption("--ignore-config").addOption("--no-colors").addOption("--no-playlist").addOption("--skip-download").addOption("--dump-single-json").addOption("--socket-timeout", 15)
+   if (writeSubs) request.addOption("--write-subs")
+   addThreadsPlugin(context, url, request)
+   if (extractorArgs != null) request.addOption("--extractor-args", extractorArgs)
+   return request
   }
-  addThreadsPlugin(context, url, request)
-  val json = JSONObject(execute(request,id,cookieFile(context,url)))
+  val cookies = cookieFile(context, url)
+  val hasYouTubeSession = cookies != null || (YouTubeInspection.isYouTubeUrl(url) && YouTubeAuth.isSignedIn(context))
+  val json = if (YouTubeInspection.shouldTryFastPath(url, hasYouTubeSession)) {
+   // Tanpa login, klien visionos tidak perlu memecahkan JavaScript. Saat login jalur ini tidak
+   // berlaku karena sesi YouTube membutuhkan klien standar dengan cookie.
+   val fast = try {
+    JSONObject(execute(freshRequest(YouTubeInspection.FAST_PATH_ARGUMENT), id, null))
+   } catch (cancelled: CancellationException) {
+    throw cancelled
+   } catch (failure: Exception) {
+    AppLog.info(LogCategory.ENGINE, "Jalur cepat visionos gagal; mengulang dengan klien standar.")
+    null
+   }
+   if (fast != null && YouTubeInspection.isCompleteDump(fast)) {
+    fast
+   } else {
+    if (fast != null) AppLog.info(LogCategory.ENGINE, "Hasil visionos tidak lengkap; mengulang dengan klien standar.")
+    // Request baru tanpa opsi visionos, bukan memakai ulang request yang gagal.
+    JSONObject(execute(freshRequest(), id, cookies))
+   }
+  } else {
+   JSONObject(execute(freshRequest(), id, cookies))
+  }
   withContext(Dispatchers.IO) { cache.writeDump(url, json) }
   return json
  }

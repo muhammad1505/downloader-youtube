@@ -16,7 +16,7 @@ class InspectionDumpReuseTest(unittest.TestCase):
         dump = source[source.index('private suspend fun dumpInfo'):source.index('suspend fun inspect(')]
         self.assertIn('cache.readDump(url)', dump)
         self.assertIn('cache.writeDump(url, json)', dump)
-        self.assertLess(dump.index('cache.readDump(url)'), dump.index('execute(request'))
+        self.assertLess(dump.index('cache.readDump(url)'), dump.index('execute('))
         self.assertIn('withContext(Dispatchers.IO)', dump)
 
     def test_cache_stores_dump_next_to_metadata_entries(self):

@@ -1,5 +1,13 @@
 [
  {
+  "versionCode": 119,
+  "versionName": "1.1.104",
+  "highlights": [
+   "Detail video YouTube tanpa login kini diambil lewat klien visionos lebih dulu, sehingga tidak perlu memecahkan JavaScript dan pemeriksaan tautan lebih cepat.",
+   "Bila klien visionos gagal atau hasilnya tidak lengkap, TubeFlow otomatis mengulang dengan request baru tanpa opsi itu; daftar subtitle dan resolusi tetap lengkap.",
+   "Saat login YouTube aktif, jalur cepat visionos tidak dipakai dan klien standar dengan cookie tetap dipakai seperti sebelumnya."
+  ]
+ }, {
   "versionCode": 118,
   "versionName": "1.1.103",
   "highlights": [
