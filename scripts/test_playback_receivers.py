@@ -23,8 +23,8 @@ class PlaybackReceiversTest(unittest.TestCase):
         self.assertEqual({
             'android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED',
             'android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED',
-            'android.intent.action.HEADSET_PLUG',
         }, actions)
+        self.assertNotIn('android.intent.action.HEADSET_PLUG', actions)
 
     def test_headset_watch_service_keeps_process_alive_without_extra_permissions(self):
         service = next(s for s in self.application.findall('service')
@@ -35,12 +35,15 @@ class PlaybackReceiversTest(unittest.TestCase):
         permissions = {p.get(ANDROID + 'name') for p in manifest.findall('uses-permission')}
         self.assertIn('android.permission.FOREGROUND_SERVICE_SPECIAL_USE', permissions)
 
-    def test_boot_receiver_only_listens_for_boot_completed(self):
+    def test_boot_receiver_listens_for_boot_and_package_replaced(self):
         receiver = next(r for r in self.application.findall('receiver')
                         if r.get(ANDROID + 'name') == '.core.BootAutoPlayReceiver')
         self.assertEqual('true', receiver.get(ANDROID + 'exported'))
         actions = {a.get(ANDROID + 'name') for a in receiver.findall('intent-filter/action')}
-        self.assertEqual({'android.intent.action.BOOT_COMPLETED'}, actions)
+        self.assertEqual({
+            'android.intent.action.BOOT_COMPLETED',
+            'android.intent.action.MY_PACKAGE_REPLACED',
+        }, actions)
 
     def test_playback_service_remains_private(self):
         service = next(s for s in self.application.findall('service')

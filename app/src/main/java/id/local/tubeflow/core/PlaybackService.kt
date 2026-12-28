@@ -70,6 +70,10 @@ class PlaybackService : Service() {
 
         /** Transfer ownership to a service before receiver return / asynchronous catalogue I/O. */
         fun requestAutoPlay(context: Context) {
+            if (!SettingsStore.autoPlayHeadsetEnabled(context)) {
+                AppLog.info(LogCategory.PLAYER, "Auto-play dilewati: tombol utama dimatikan.")
+                return
+            }
             val now = SystemClock.elapsedRealtime()
             synchronized(this) {
                 if (now - lastAutoPlayAt < AUTOPLAY_DEDUPE_MS) return

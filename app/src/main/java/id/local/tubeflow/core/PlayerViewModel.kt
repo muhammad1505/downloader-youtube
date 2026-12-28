@@ -185,6 +185,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             AppLog.info(LogCategory.PLAYER, "Auto-play dilewati: pemutar sudah memutar.")
             return
         }
+        if (otherAudioActive()) {
+            AppLog.info(LogCategory.PLAYER, "Auto-play dilewati: audio lain sedang aktif.")
+            return
+        }
         val collection = withContext(Dispatchers.IO) {
             DownloadDatabase.get(getApplication()).media().availableAudio().mapNotNull(::trackOf)
         }

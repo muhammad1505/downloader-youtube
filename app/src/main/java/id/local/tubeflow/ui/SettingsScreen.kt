@@ -421,11 +421,26 @@ fun SettingsScreen(
                 modifier = Modifier.semantics { contentDescription = resumeLabel },
             )
             ToggleRow(
-                title = "Auto-play headset saat aplikasi tertutup",
-                description = "Opsional. Android tidak mengirim sinyal colokan headset kabel ke aplikasi yang sudah ditutup; mengaktifkan ini menambah satu notifikasi senyap permanen agar TubeFlow tetap siap. Saat mati, auto-play kabel hanya bekerja selama aplikasi masih berjalan.",
-                checked = SettingsStore.headsetWatch,
-                onCheckedChange = { SettingsStore.setHeadsetWatch(context, it) },
+                title = "Auto-play headset & Bluetooth",
+                description = "Putar musik otomatis saat headset kabel atau Bluetooth tersambung. Bawaannya nyala; matikan untuk menghentikan semua auto-play.",
+                checked = SettingsStore.autoPlayHeadset,
+                onCheckedChange = { SettingsStore.setAutoPlayHeadset(context, it) },
             )
+            if (SettingsStore.autoPlayHeadset) {
+                ToggleRow(
+                    title = "Tetap siap saat aplikasi tertutup (headset kabel)",
+                    description = "Opsional. Android tidak mengirim sinyal colokan headset kabel ke aplikasi yang sudah ditutup; mengaktifkan ini menambah satu notifikasi senyap permanen agar TubeFlow tetap siap. Saat mati, auto-play kabel hanya bekerja selama aplikasi masih berjalan.",
+                    checked = SettingsStore.headsetWatch,
+                    onCheckedChange = { SettingsStore.setHeadsetWatch(context, it) },
+                )
+                ActionButton(
+                    "Atur baterai & autostart",
+                    { onSection("battery") },
+                    icon = Icons.Outlined.BatteryFull,
+                    emphasis = ActionEmphasis.Quiet,
+                    fillWidth = true,
+                )
+            }
             HorizontalDivider()
             // Status izin dibaca ulang saat layar kembali aktif: pengguna memberikannya di setelan sistem.
             var alertsAllowed by remember {

@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 117,
+  "versionName": "1.1.102",
+  "highlights": [
+   "Menu Pemutaran kini punya tombol utama auto-play headset dan Bluetooth, bawaannya nyala; mematikannya menghentikan semua auto-play.",
+   "Auto-play tidak lagi merebut fokus audio saat video atau aplikasi lain sedang memutar suara, dan tetap hidup kembali setelah aplikasi di-update.",
+   "Opsi auto-play headset saat aplikasi tertutup menjadi sub-opsi di bawah tombol utama, lengkap dengan tautan ke menu Baterai & autostart."
+  ]
+ },
+ {
   "versionCode": 116,
   "versionName": "1.1.101",
   "highlights": [

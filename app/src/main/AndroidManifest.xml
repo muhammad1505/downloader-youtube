@@ -84,6 +84,7 @@
   <receiver android:name=".core.BootAutoPlayReceiver" android:exported="true">
    <intent-filter>
     <action android:name="android.intent.action.BOOT_COMPLETED"/>
+    <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
    </intent-filter>
   </receiver>
   <!-- Aksi play/pause di jendela Picture-in-Picture video; hanya PendingIntent aplikasi ini. -->
@@ -92,7 +93,6 @@
    <intent-filter>
     <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED"/>
     <action android:name="android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED"/>
-    <action android:name="android.intent.action.HEADSET_PLUG"/>
    </intent-filter>
   </receiver>
  </application>

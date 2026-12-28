@@ -47,10 +47,26 @@ object SettingsStore {
         PlayerViewModel.active?.setInterruptionResume(enabled)
     }
 
+    /** Tombol utama auto-play headset/Bluetooth; bawaannya nyala. */
+    var autoPlayHeadset by mutableStateOf(true); private set
+
+    fun autoPlayHeadsetEnabled(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .getBoolean("autoplay_headset", true)
+
+    fun setAutoPlayHeadset(context: Context, enabled: Boolean) {
+        if (autoPlayHeadset == enabled) return
+        autoPlayHeadset = enabled
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .edit { putBoolean("autoplay_headset", enabled) }
+        if (!enabled) HeadsetWatchService.stop(context)
+        else if (headsetWatchEnabled(context)) HeadsetWatchService.start(context)
+    }
+
     /**
-     * Jaga proses tetap hidup agar headset kabel terdeteksi saat aplikasi tertutup. Android tidak
-     * mengirim ACTION_HEADSET_PLUG ke receiver manifest, jadi satu-satunya cara andal adalah
-     * foreground service senyap ([HeadsetWatchService]).
+     * Sub-opsi: jaga proses tetap hidup agar headset kabel terdeteksi saat aplikasi tertutup.
+     * Android tidak mengirim ACTION_HEADSET_PLUG ke receiver manifest, jadi satu-satunya cara andal
+     * adalah foreground service senyap ([HeadsetWatchService]).
      */
     var headsetWatch by mutableStateOf(false); private set
 
@@ -63,7 +79,8 @@ object SettingsStore {
         headsetWatch = enabled
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             .edit { putBoolean("headset_watch", enabled) }
-        if (enabled) HeadsetWatchService.start(context) else HeadsetWatchService.stop(context)
+        if (enabled && autoPlayHeadsetEnabled(context)) HeadsetWatchService.start(context)
+        else HeadsetWatchService.stop(context)
     }
 
     /** Tahan notifikasi aplikasi lain selama video penuh lewat filter interupsi (Jangan Ganggu). */
@@ -147,6 +164,7 @@ object SettingsStore {
             ?.takeIf { it in setOf(PlaybackPolicy.SYSTEM, PlaybackPolicy.ON, PlaybackPolicy.OFF) } ?: PlaybackPolicy.SYSTEM
         PlaybackPower.initialize(context)
         resumeAfterInterruption = prefs.getBoolean("resume_interruption", true)
+        autoPlayHeadset = prefs.getBoolean("autoplay_headset", true)
         headsetWatch = prefs.getBoolean("headset_watch", false)
         hideAlertsWhileWatching = prefs.getBoolean("hide_alerts_watching", false)
         autoRename = prefs.getBoolean("smart_rename", true)
