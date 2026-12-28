@@ -199,7 +199,7 @@ internal fun playerSheet(): Color =
 
 internal enum class VideoSheet { SPEED, SUBTITLES, AUDIO, DISPLAY, EFFECTS, DECODER, QUEUE, MORE }
 
-private fun currentVideoBrightness(activity: Activity?): Float = VideoBrightnessPolicy.initial(
+internal fun currentVideoBrightness(activity: Activity?): Float = VideoBrightnessPolicy.initial(
     activity?.window?.attributes?.screenBrightness ?: -1f,
     activity?.let { Settings.System.getInt(it.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 127) } ?: 127,
 )
