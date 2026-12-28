@@ -104,7 +104,7 @@ class InspectionCacheTest {
             .put("subtitles", org.json.JSONObject().put("ja", org.json.JSONArray().put(org.json.JSONObject().put("ext", "vtt"))))
 
         cache.writeDump("  https://youtu.be/abc  ", dump)
-        val restored = cache.readDump("https://youtu.be/abc")
+        val restored = cache.readDump("https://youtu.be/abc")!!
 
         assertEquals("ja", SourceMetadata.originalSubtitleLang(restored))
         assertEquals(listOf("ja"), SourceMetadata.subtitleLangs(restored))
