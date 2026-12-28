@@ -216,7 +216,7 @@ object Engine {
   signalOwned(execution.controlFile,execution.token)
   YoutubeDL.getInstance().destroyProcessById(execution.token)
  }
- private suspend fun execute(request: YoutubeDLRequest, id: String, cookieFile: File? = null, callback: ((Float,Long,String)->Unit)? = null, tracked: Boolean = true): String {
+ private suspend fun execute(request: YoutubeDLRequest, id: String, cookieFile: File? = null, tracked: Boolean = true, callback: ((Float,Long,String)->Unit)? = null): String {
   var executionThread: Thread? = null
   val token=java.util.UUID.randomUUID().toString().replace("-", "")
   val controlFile=File(processDirectory,"$token.json")
