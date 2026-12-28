@@ -332,6 +332,18 @@ object VideoPlayback {
     fun shouldReportNetworkStall(lastBufferedGrowthMs: Long, nowMs: Long): Boolean =
         lastBufferedGrowthMs > 0L && nowMs - lastBufferedGrowthMs >= NETWORK_STALL_TIMEOUT_MS
 
+    /**
+     * Ringkasan satu sesi streaming remote untuk mengukur buffering YouTube di perangkat.
+     * Muat awal dihitung dari sesi dibuka sampai frame pertama siap; buffer total dan jeda
+     * dihitung setelah pemutaran berjalan.
+     */
+    fun streamBufferSummary(firstReadyMs: Long, bufferTotalMs: Long, bufferStalls: Int): String =
+        "Streaming siap dalam ${firstReadyMs.coerceAtLeast(0)} ms; buffer " +
+            "${bufferTotalMs.coerceAtLeast(0)} ms dalam ${bufferStalls.coerceAtLeast(0)} jeda."
+
+    /** Satu jeda buffer terlihat hanya bila melewati ambang indikator buffering. */
+    fun isVisibleBufferWait(elapsedMs: Long): Boolean = elapsedMs >= BUFFERING_INDICATOR_DELAY_MS
+
     /** Pemulihan otomatis dibatasi agar berkas yang benar-benar rusak tidak direstart selamanya. */
     fun canRecoverStall(recoveries: Int): Boolean = recoveries < STALL_MAX_RECOVERIES
 

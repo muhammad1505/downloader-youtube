@@ -19,6 +19,8 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
  * - `dekoder=… init=…` tepat sebelum jeda berarti MediaCodec diinisialisasi ulang.
  * - `efek=dipasang` tepat sebelum jeda berarti pipeline GL dibangun ulang.
  * - `viewport=…` atau `pip=…` tepat sebelum jeda berarti perubahan permukaan.
+ * - `stream siap=…` dan `stream buffer=…` mengukur streaming remote; `stream ringkas=…`
+ *   merangkum satu sesi (muat awal, total buffer, jumlah jeda) saat pemutaran ditutup.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 object VideoDiagnostics {
@@ -65,6 +67,24 @@ object VideoDiagnostics {
 
     fun pip(entering: Boolean) {
         Log.d(TAG, "pip=${if (entering) "masuk" else "keluar"}")
+    }
+
+    /** Waktu tunggu sampai frame pertama streaming remote siap, diukur dari sesi dibuka. */
+    fun streamReady(elapsedMs: Long) {
+        Log.d(TAG, "stream siap=${elapsedMs}ms")
+    }
+
+    /** Satu jeda buffer streaming remote yang sudah terlihat (melewati ambang indikator). */
+    fun streamBuffer(elapsedMs: Long, positionMs: Long) {
+        Log.d(TAG, "stream buffer=${elapsedMs}ms pos=${VideoPlayback.timeLabel(positionMs)}")
+    }
+
+    /** Ringkasan satu sesi streaming remote; baris ini yang dibaca saat mengukur di HP. */
+    fun streamSummary(firstReadyMs: Long, bufferTotalMs: Long, bufferStalls: Int) {
+        Log.d(
+            TAG,
+            "stream ringkas siap=${firstReadyMs}ms buffer=${bufferTotalMs}ms jeda=$bufferStalls",
+        )
     }
 
     /**

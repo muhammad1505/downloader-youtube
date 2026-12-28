@@ -544,6 +544,24 @@ class VideoPlaybackTest {
     }
 
     @Test
+    fun streamBufferSummaryReportsReadyTimeAndStalls() {
+        assertEquals(
+            "Streaming siap dalam 1200 ms; buffer 450 ms dalam 2 jeda.",
+            VideoPlayback.streamBufferSummary(1_200, 450, 2),
+        )
+        assertEquals(
+            "Streaming siap dalam 0 ms; buffer 0 ms dalam 0 jeda.",
+            VideoPlayback.streamBufferSummary(-5, -10, -1),
+        )
+    }
+
+    @Test
+    fun onlyVisibleBufferWaitsAreStreamDiagnostics() {
+        assertFalse(VideoPlayback.isVisibleBufferWait(VideoPlayback.BUFFERING_INDICATOR_DELAY_MS - 1))
+        assertTrue(VideoPlayback.isVisibleBufferWait(VideoPlayback.BUFFERING_INDICATOR_DELAY_MS))
+    }
+
+    @Test
     fun stallWatchdogGivesUpAfterBoundedRecoveries() {
         assertTrue(VideoPlayback.canRecoverStall(0))
         assertTrue(VideoPlayback.canRecoverStall(VideoPlayback.STALL_MAX_RECOVERIES - 1))

@@ -119,6 +119,12 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     /** Posisi buffer terakhir dan waktu kapan buffer remote terakhir bertambah. */
     private var stalledBufferedMs = 0L
     private var stalledBufferedAt = 0L
+    /** Waktu sesi streaming remote dimulai; nol berarti sesi ini bukan streaming remote. */
+    private var streamStartedAt = 0L
+    /** Waktu tunggu sampai frame pertama streaming siap; negatif berarti belum siap. */
+    private var streamFirstReadyMs = -1L
+    private var streamBufferTotalMs = 0L
+    private var streamBufferStalls = 0
     /** Waktu mulai pemutaran stabil, dipakai untuk mereset hitungan macet. */
     private var playingSince = 0L
     private val attachmentChecked = mutableSetOf<String>()
@@ -150,14 +156,26 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         // mengikuti STATE_BUFFERING agar tidak berkedip setiap buffer refill (~50 detik).
         override fun onPlaybackStateChanged(playbackState: Int) {
             val current = _state.value
+            val now = SystemClock.elapsedRealtime()
             if (playbackState == Player.STATE_BUFFERING) {
-                val now = SystemClock.elapsedRealtime()
                 if (bufferingSince == 0L) {
                     bufferingSince = now
                     stalledBufferedMs = player?.bufferedPosition?.coerceAtLeast(0) ?: 0L
                     stalledBufferedAt = now
+                    if (streamStartedAt > 0L && streamFirstReadyMs >= 0L) streamBufferStalls += 1
                 }
             } else {
+                if (bufferingSince != 0L && streamStartedAt > 0L) {
+                    val waited = now - bufferingSince
+                    if (streamFirstReadyMs < 0L) {
+                        if (playbackState == Player.STATE_READY) recordFirstFrame(now)
+                    } else {
+                        streamBufferTotalMs += waited
+                        if (VideoPlayback.isVisibleBufferWait(waited)) {
+                            VideoDiagnostics.streamBuffer(waited, player?.currentPosition?.coerceAtLeast(0) ?: 0L)
+                        }
+                    }
+                }
                 bufferingSince = 0L
                 stalledBufferedAt = 0L
             }
@@ -208,9 +226,11 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             // Pindah video (manual atau auto-lanjut) memulai episode macet baru. Daftar awal
             // yang baru dipasang bukan perpindahan, jadi hitungan pemulihan tidak direset.
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
+                finishStreamMetrics()
                 stallRecoveries = 0
                 bufferingSince = 0L
                 linkRefreshUsed = false
+                _state.value.entries.getOrNull(index)?.let { startStreamMetrics(it) }
             }
             lastPositionMs = position
             lastDurationMs = 0
@@ -514,6 +534,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         stalledBufferedMs = 0L
         stalledBufferedAt = bufferingSince
         playingSince = 0L
+        startStreamMetrics(entries[start], bufferingSince)
         currentUri = entries[start].uri
         rememberLast(entries[start])
         lastPositionMs = startPosition
@@ -1018,7 +1039,39 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         playingSince = 0L
         stallRecoveries = 0
         linkRefreshUsed = false
+        finishStreamMetrics()
         _state.value = preferencesState()
+    }
+
+    private fun isRemoteEntry(entry: VideoEntry): Boolean =
+        VideoPlayback.isRemote(entry.uri) || VideoPlayback.isRemote(entry.audioUri.orEmpty())
+
+    /** Mulai pengukuran sesi streaming remote; sesi lanjutan (fallback/retry) melanjutkan yang sama. */
+    private fun startStreamMetrics(entry: VideoEntry, now: Long = SystemClock.elapsedRealtime()) {
+        if (streamStartedAt == 0L && isRemoteEntry(entry)) streamStartedAt = now
+    }
+
+    /** Frame pertama streaming siap; waktu tunggu dicatat sekali per sesi. */
+    private fun recordFirstFrame(now: Long) {
+        val elapsed = (now - streamStartedAt).coerceAtLeast(0L)
+        streamFirstReadyMs = elapsed
+        AppLog.info(LogCategory.PLAYER, "Streaming siap dalam $elapsed ms.")
+        VideoDiagnostics.streamReady(elapsed)
+    }
+
+    /** Catat ringkasan sesi streaming remote ke Log lalu reset penghitungnya. */
+    private fun finishStreamMetrics() {
+        if (streamStartedAt > 0L && streamFirstReadyMs >= 0L) {
+            AppLog.info(
+                LogCategory.PLAYER,
+                VideoPlayback.streamBufferSummary(streamFirstReadyMs, streamBufferTotalMs, streamBufferStalls),
+            )
+            VideoDiagnostics.streamSummary(streamFirstReadyMs, streamBufferTotalMs, streamBufferStalls)
+        }
+        streamStartedAt = 0L
+        streamFirstReadyMs = -1L
+        streamBufferTotalMs = 0L
+        streamBufferStalls = 0
     }
 
     private fun releasePlayer() {
