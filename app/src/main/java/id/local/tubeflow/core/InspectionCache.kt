@@ -33,11 +33,37 @@ class InspectionCache(
 
     @Synchronized
     fun write(url: String, metadata: VideoMetadata) {
+        writeAtomically(url, ".json", toJson(metadata).toString())
+    }
+
+    /**
+     * JSON mentah hasil dump yt-dlp pada inspeksi pertama. Unduhan dan penentuan subtitle "asli"
+     * memakai salinan ini agar mesin tidak dipanggil ulang untuk tautan yang sama.
+     */
+    @Synchronized
+    fun readDump(url: String, maxAgeMs: Long = MAX_AGE_MS): JSONObject? {
+        val file = dumpFileFor(url)
+        if (!file.isFile) return null
+        if (clock() - file.lastModified() > maxAgeMs) {
+            file.delete()
+            return null
+        }
+        val dump = runCatching { JSONObject(file.readText()) }.getOrNull()
+        if (dump == null) file.delete()
+        return dump
+    }
+
+    @Synchronized
+    fun writeDump(url: String, dump: JSONObject) {
+        writeAtomically(url, ".dump.json", dump.toString())
+    }
+
+    private fun writeAtomically(url: String, extension: String, content: String) {
         directory.mkdirs()
-        val target = fileFor(url)
+        val target = fileFor(url, extension)
         val temporary = File(directory, target.name + ".tmp")
         runCatching {
-            temporary.writeText(toJson(metadata).toString())
+            temporary.writeText(content)
             runCatching {
                 Files.move(
                     temporary.toPath(),
@@ -58,10 +84,12 @@ class InspectionCache(
         files.sortedBy(File::lastModified).take(files.size - MAX_ENTRIES).forEach(File::delete)
     }
 
-    private fun fileFor(url: String): File {
+    private fun fileFor(url: String, extension: String = ".json"): File {
         val digest = MessageDigest.getInstance("SHA-256").digest(url.trim().toByteArray())
-        return File(directory, digest.joinToString("") { "%02x".format(it.toInt() and 0xff) } + ".json")
+        return File(directory, digest.joinToString("") { "%02x".format(it.toInt() and 0xff) } + extension)
     }
+
+    private fun dumpFileFor(url: String): File = fileFor(url, ".dump.json")
 
     private fun toJson(metadata: VideoMetadata): JSONObject = JSONObject().apply {
         put("v", SCHEMA_VERSION)

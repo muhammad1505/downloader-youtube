@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 112,
+  "versionName": "1.1.97",
+  "highlights": [
+   "Tautan yang baru diperiksa tidak lagi dibaca ulang ke mesin saat diunduh; JSON inspeksi pertama dipakai ulang sehingga unduhan dimulai lebih cepat.",
+   "Pilihan subtitle \"Bahasa asli\" memakai data inspeksi yang sama, jadi tidak ada permintaan tambahan ke sumber sebelum unduhan dimulai.",
+   "Setelah 30 menit data inspeksi kedaluwarsa dan TubeFlow memeriksa ulang ke sumber agar judul serta daftar subtitle tetap segar."
+  ]
+ },
+ {
   "versionCode": 111,
   "versionName": "1.1.96",
   "highlights": [

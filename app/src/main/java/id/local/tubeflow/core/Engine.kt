@@ -182,7 +182,13 @@ object Engine {
   if (youtube) return YouTubeAuth.cookieFile(context)
   return null
  }
+ private fun inspectionCache(context: Context) = InspectionCache(File(context.cacheDir, "inspection-cache"))
  private suspend fun dumpInfo(context: Context, url: String, id: String, onPhase: (String) -> Unit = {}): JSONObject {
+  // JSON mentah inspeksi pertama dipakai ulang untuk unduhan dan pemilihan subtitle "asli" agar
+  // mesin tidak dipanggil dua kali lagi untuk tautan yang sama. Setelah cache kedaluwarsa,
+  // mesin dijalankan ulang sehingga metadata dan daftar subtitle tetap segar.
+  val cache = inspectionCache(context)
+  withContext(Dispatchers.IO) { cache.readDump(url) }?.let { return it }
   onPhase(InspectionPhase.PREPARING_ENGINE)
   initialize(context)
   onPhase(InspectionPhase.FETCHING_METADATA)
@@ -198,7 +204,9 @@ object Engine {
    request.addOption("--write-subs")
   }
   addThreadsPlugin(context, url, request)
-  return JSONObject(execute(request,id,cookieFile(context,url)))
+  val json = JSONObject(execute(request,id,cookieFile(context,url)))
+  withContext(Dispatchers.IO) { cache.writeDump(url, json) }
+  return json
  }
  suspend fun inspect(context: Context, url: String, id: String, onPhase: (String) -> Unit = {}): VideoMetadata {
   // Season bukan satu video; pipeline unduhan memakai satu nama keluaran sehingga tidak boleh
