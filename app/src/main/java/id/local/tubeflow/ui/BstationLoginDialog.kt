@@ -162,8 +162,8 @@ fun BstationLoginDialog(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (!confirmed) {
                 Column(
-                    Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(UiSpacing.item),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onDismiss) {
@@ -216,7 +216,7 @@ fun BstationLoginDialog(
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -294,12 +294,12 @@ fun BstationLoginDialog(
                     if (pageError != null) {
                         Column(
                             Modifier.fillMaxWidth().align(Alignment.TopCenter)
-                                .padding(12.dp),
+                                .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.small) {
                                 Row(
-                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    Modifier.fillMaxWidth().padding(10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -318,7 +318,7 @@ fun BstationLoginDialog(
                 }
                 if (saveError != null) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {

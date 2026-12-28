@@ -68,7 +68,7 @@ fun KaraokeDialog(model: KaraokeViewModel, player: PlayerViewModel, notification
     } }
 
     AlertDialog(onDismissRequest = model::close, title = { DialogTitle(stringResource(R.string.karaoke_title), icon = Icons.Outlined.MicOff) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
             Text(track?.title ?: stringResource(R.string.karaoke_source_loading), style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.karaoke_local_description), style = MaterialTheme.typography.bodySmall)
             if (stopping) {
@@ -85,7 +85,7 @@ fun KaraokeDialog(model: KaraokeViewModel, player: PlayerViewModel, notification
                 ActionButton(stringResource(R.string.karaoke_cancel), { model.cancel(discardPlayback) }, icon = Icons.Outlined.StopCircle, emphasis = ActionEmphasis.Secondary, destructive = true, enabled = !busy, fillWidth = true)
             } else if (ready) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(UiSpacing.panel), verticalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
                         Text(stringResource(if (matches) R.string.karaoke_preview_ready else R.string.karaoke_previous_result), style = MaterialTheme.typography.titleSmall)
                         Text(source?.title ?: stringResource(R.string.karaoke_source_loading), style = MaterialTheme.typography.bodySmall)
                         Text(if (resultSample) stringResource(R.string.karaoke_sample_range, KaraokeInterval.formatStart(beginning), KaraokeInterval.formatStart(beginning + length)) else stringResource(R.string.karaoke_full_ready), style = MaterialTheme.typography.bodySmall)

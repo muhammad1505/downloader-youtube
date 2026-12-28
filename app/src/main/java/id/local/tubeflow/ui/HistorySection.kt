@@ -140,11 +140,11 @@ private fun HistorySummary(summary: String, onClearRequest: () -> Unit) {
 private fun HistoryNoMatch() {
     SectionCard(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = UiSpacing.panel, vertical = UiSpacing.item),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
         ) {
-            Icon(Icons.Outlined.SearchOff, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Outlined.SearchOff, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Tidak ada yang cocok", style = MaterialTheme.typography.bodyMedium)
                 Text(

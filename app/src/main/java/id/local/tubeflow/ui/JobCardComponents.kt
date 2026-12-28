@@ -100,15 +100,15 @@ fun QueueRow(
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(start = UiSpacing.panel, end = 4.dp, top = UiSpacing.row, bottom = UiSpacing.row),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                Modifier.weight(1f).clickable(onClickLabel = onClickLabel, onClick = onClick).padding(vertical = 4.dp),
+                Modifier.weight(1f).clickable(onClickLabel = onClickLabel, onClick = onClick).padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CoverThumb(coverPath, "", mode, Modifier.size(48.dp))
-                Spacer(Modifier.width(12.dp))
+                CoverThumb(coverPath, "", mode, Modifier.size(44.dp))
+                Spacer(Modifier.width(UiSpacing.item))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         title,
@@ -231,7 +231,7 @@ private fun JobRowMenu(
                         if (spec.group != null && spec.group != currentGroup) {
                             Text(
                                 spec.group,
-                                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                                Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -334,15 +334,15 @@ fun JobCard(job: DownloadJob, cancel: () -> Unit, retry: () -> Unit, modifier: M
         border = if (highlighted) BorderStroke(2.dp, accent) else null,
     ) {
         Column(
-            Modifier.padding(if (compact) 12.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+            Modifier.padding(UiSpacing.panel),
+            verticalArrangement = Arrangement.spacedBy(UiSpacing.item),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                CoverThumb(job.coverPath, job.thumbnailUrl, job.mode, Modifier.size(if (compact) 52.dp else 56.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(UiSpacing.item), verticalAlignment = Alignment.CenterVertically) {
+                CoverThumb(job.coverPath, job.thumbnailUrl, job.mode, Modifier.size(if (compact) 46.dp else 50.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         Format.musicLabel(song),
-                        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = if (compact) FontWeight.SemiBold else FontWeight.Bold,
                         maxLines = if (compact) 1 else 2,
                         overflow = TextOverflow.Ellipsis,

@@ -879,7 +879,7 @@ fun VideoPlayerScreen(video: VideoPlayerViewModel) {
                     contentColor = PlayerContent,
                 ) {
                     Row(
-                        Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -1389,11 +1389,11 @@ private fun PlayerNoticeOverlay(notice: PlayerNotice, modifier: Modifier = Modif
         contentColor = PlayerContent,
     ) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(notice.icon, null, Modifier.size(22.dp), tint = playerAccent())
+            Icon(notice.icon, null, Modifier.size(20.dp), tint = playerAccent())
             Column {
                 Text(notice.title, color = PlayerMuted, style = MaterialTheme.typography.labelSmall)
                 Text(notice.value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -1492,11 +1492,11 @@ private fun GestureOverlay(feedback: GestureFeedback, modifier: Modifier = Modif
         contentColor = PlayerContent,
     ) {
         Row(
-            Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(icon, null, Modifier.size(24.dp))
+            Icon(icon, null, Modifier.size(22.dp))
             Text(text, style = MaterialTheme.typography.titleSmall)
         }
     }
@@ -1524,15 +1524,15 @@ private fun PlayerErrorOverlay(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            Modifier.padding(24.dp).widthIn(max = 460.dp),
+            Modifier.padding(16.dp).widthIn(max = 460.dp),
             shape = MaterialTheme.shapes.large,
             color = playerSheet(),
             contentColor = PlayerContent,
         ) {
             Column(
-                Modifier.padding(24.dp),
+                Modifier.padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(44.dp), tint = Color(0xFFFFB4AB))
                 Text(message, color = PlayerContent, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
@@ -1542,7 +1542,7 @@ private fun PlayerErrorOverlay(
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onRetry) { Text("Coba lagi") }
                     OutlinedButton(
                         onClick = onClose,

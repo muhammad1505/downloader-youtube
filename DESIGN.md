@@ -479,6 +479,27 @@ Penghemat baterai berada di Pengaturan → Pemutaran (Ikuti sistem/Aktif/Nonakti
 Mode ini mengurangi frekuensi pembaruan posisi dan sementara melepas efek
 Smart Enhance, mempertahankan preferensi efek pengguna untuk dipakai kembali.
 
+## Kepadatan ringkas konsisten — 1.1.103
+
+Seluruh menu memakai token jarak `UiSpacing` yang sama: layar dan panel 12 dp,
+antar item 8 dp, antar baris dalam kartu 6 dp, dan antar kelompok 16 dp. Tidak
+ada perubahan palet, tipografi, ikon, atau struktur navigasi; hanya kepadatan
+yang diseragamkan.
+
+- Komponen bersama: `PageHeading`, `Panel`, `SectionBanner`, `EmptyState`,
+  `MediaListRow`, kartu ringkas antrean/riwayat, `StatPill`, dan `StateChip`
+  memakai padding serta jarak yang lebih kecil. Judul panel memakai `titleSmall`
+  dan judul baris `bodyMedium`.
+- Layar: Pencarian, Unduhan, Koleksi, Riwayat, Ringkasan, Pengaturan, Alat,
+  Pemutar musik/lirik/antrean, dan lembar opsi video memakai padding layar
+  12 dp serta jarak item 8 dp. Dialog dan lembar bawah memakai `UiSpacing.panel`
+  dan `spacedBy(UiSpacing.item)`.
+- Target sentuh minimum 48 dp dipertahankan untuk baris aksi, `SheetChoice`,
+  `ChoicePill`, kartu folder, baris pengaturan, dan tombol utama. Kartu folder
+  Koleksi tetap minimal 96 dp dan ubin Alat minimal 124 dp.
+- Geometri overlay pemutar video tidak diubah agar kontrol pemutaran tetap
+  konsisten dengan gestur dan pengujian perangkat sebelumnya.
+
 ## Panel aksi baris unduhan dan dialog folder — 1.1.75
 
 Antrean dan Riwayat memakai satu panel aksi: menu titik tiga dengan ikon, urutan, dan pengelompokan yang

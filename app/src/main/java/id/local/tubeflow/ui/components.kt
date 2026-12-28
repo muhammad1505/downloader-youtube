@@ -80,11 +80,11 @@ fun cyberpunkCardBorder(): BorderStroke? =
     if (LocalCyberpunkTheme.current) BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)) else null
 
 object UiSpacing {
-    val screen = 16.dp
-    val panel = 16.dp
-    val item = 12.dp
-    val row = 8.dp
-    val group = 24.dp
+    val screen = 12.dp
+    val panel = 12.dp
+    val item = 8.dp
+    val row = 6.dp
+    val group = 16.dp
 }
 
 /** Peran aksi: satu utama per layar, sisanya lebih tenang; destruktif tidak pernah hijau. */
@@ -118,11 +118,11 @@ fun SectionSummary(
 ) {
     SectionCard(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = UiSpacing.panel, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().padding(start = UiSpacing.panel, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
@@ -136,7 +136,7 @@ fun SectionSummary(
     }
 }
 
-/** Panel isi bersama: padding 16dp, judul `titleMedium`, deskripsi `bodySmall` redup. */
+/** Panel isi bersama: padding ringkas UiSpacing.panel, judul `titleSmall`, deskripsi `bodySmall` redup. */
 @Composable
 fun Panel(
     modifier: Modifier = Modifier,
@@ -149,7 +149,7 @@ fun Panel(
             Modifier.padding(UiSpacing.panel),
             verticalArrangement = Arrangement.spacedBy(UiSpacing.item),
         ) {
-            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
+            if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             if (description != null) {
                 Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -241,7 +241,7 @@ fun ToggleRow(
         horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             if (description != null) {
                 Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -429,7 +429,7 @@ fun StatRow(stats: List<StatSpec>, modifier: Modifier = Modifier) {
             stats.forEach { stat -> StatPill(stat.label, stat.value, stat.icon, Modifier.fillMaxWidth(), stat.tint ?: MaterialTheme.colorScheme.primary) }
         }
     } else {
-        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
             stats.forEach { stat -> StatPill(stat.label, stat.value, stat.icon, Modifier.weight(1f), stat.tint ?: MaterialTheme.colorScheme.primary) }
         }
     }
@@ -513,11 +513,11 @@ fun SectionBanner(
     val scheme = MaterialTheme.colorScheme
     if (!transformers) {
         Row(
-            modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier.fillMaxWidth().padding(top = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         }
         return
@@ -536,11 +536,11 @@ fun SectionBanner(
                 Brush.horizontalGradient(listOf(scheme.secondary.copy(alpha = 0.65f), scheme.primary.copy(alpha = 0.45f))),
                 shape,
             )
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        icon?.let { Icon(it, null, Modifier.size(18.dp), tint = scheme.primary) }
+        icon?.let { Icon(it, null, Modifier.size(16.dp), tint = scheme.primary) }
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
     }
@@ -565,15 +565,15 @@ fun PageHeading(title: String, subtitle: String, icon: ImageVector? = null) {
                     Brush.horizontalGradient(listOf(scheme.secondary.copy(alpha = 0.80f), scheme.primary.copy(alpha = 0.60f))),
                     shape,
                 )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconBadge(icon ?: Icons.Outlined.Bolt, size = 46.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            IconBadge(icon ?: Icons.Outlined.Bolt, size = 38.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -591,16 +591,16 @@ fun PageHeading(title: String, subtitle: String, icon: ImageVector? = null) {
         border = BorderStroke(1.dp, outline),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.width(3.dp).heightIn(min = 42.dp).background(accent, MaterialTheme.shapes.small),
+                Modifier.width(3.dp).heightIn(min = 34.dp).background(accent, MaterialTheme.shapes.small),
             )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
         }
     }
@@ -619,8 +619,8 @@ fun DialogTitle(
     destructive: Boolean = false,
 ) {
     if (!LocalTransformersTheme.current) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -629,10 +629,10 @@ fun DialogTitle(
     }
     val scheme = MaterialTheme.colorScheme
     val accent = if (destructive) scheme.error else scheme.primary
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(icon ?: Icons.Outlined.Bolt, size = 42.dp, tint = accent)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(UiSpacing.item), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(icon ?: Icons.Outlined.Bolt, size = 36.dp, tint = accent)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 if (subtitle != null) {
                     Text(subtitle, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
@@ -658,17 +658,17 @@ fun EmptyState(
 ) {
     SectionCard(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 24.dp),
+            Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(UiSpacing.item),
         ) {
             // Lencana status kosong ikut bahasa bentuk tema: terpotong di Transformers, bulat di tema lain.
-            val badgeShape = if (LocalTransformersTheme.current) CutCornerShape(topStart = 16.dp, bottomEnd = 16.dp) else CircleShape
+            val badgeShape = if (LocalTransformersTheme.current) CutCornerShape(topStart = 14.dp, bottomEnd = 14.dp) else CircleShape
             Box(
-                Modifier.size(64.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, badgeShape),
+                Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, badgeShape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(icon, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            ) { Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Text(
                 description,
                 style = MaterialTheme.typography.bodyMedium,
@@ -677,7 +677,7 @@ fun EmptyState(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 ActionButton(actionLabel, onAction, emphasis = ActionEmphasis.Primary, icon = Icons.AutoMirrored.Outlined.ArrowForward)
             }
         }
@@ -692,8 +692,8 @@ fun StatPill(label: String, value: String, icon: ImageVector, modifier: Modifier
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(icon, null, Modifier.size(20.dp), tint = tint)
+        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(icon, null, Modifier.size(18.dp), tint = tint)
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -712,7 +712,7 @@ fun StateChip(state: JobState) {
         JobState.CANCELLED -> Triple("Dibatalkan", scheme.surfaceVariant, scheme.onSurfaceVariant)
     }
     Surface(color = container, shape = CircleShape) {
-        Text(label, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = content, fontWeight = FontWeight.SemiBold)
+        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, color = content, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -829,11 +829,11 @@ fun MediaListRow(
         border = cyberpunkCardBorder(),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = UiSpacing.panel, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
         ) {
-            CoverThumb(coverPath, "", mode, Modifier.size(52.dp))
+            CoverThumb(coverPath, "", mode, Modifier.size(46.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title,

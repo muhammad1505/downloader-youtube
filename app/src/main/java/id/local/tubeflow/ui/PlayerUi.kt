@@ -80,13 +80,13 @@ fun MiniPlayer(state: PlayerViewModel.State, player: PlayerViewModel, expand: ()
     val accent=if (transformers||cyberpunk) scheme.primary else rememberCoverAccent(track.cover)
     val cardColors=if (transformers) CardDefaults.cardColors(containerColor=scheme.surfaceContainer,contentColor=scheme.onSurface) else mediaCardColors(accent)
     val cardBorder=if (transformers) BorderStroke(1.dp,Brush.horizontalGradient(listOf(scheme.primary.copy(alpha=0.55f),scheme.secondary.copy(alpha=0.45f)))) else cyberpunkCardBorder()
-    Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=6.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp)) {
         Card(colors=cardColors, border=cardBorder) {
             Column {
-                AdaptivePair(Modifier.padding(start=10.dp,end=2.dp,top=6.dp,bottom=6.dp), minInlineWidth=360.dp,
+                AdaptivePair(Modifier.padding(start=8.dp,end=2.dp,top=4.dp,bottom=4.dp), minInlineWidth=360.dp,
                     leading = { available -> Row(available.clickable(onClickLabel="Buka pemutar",onClick=expand).padding(end=6.dp), verticalAlignment=Alignment.CenterVertically) {
-                        CoverThumb(track.cover,"",MediaMode.AUDIO,Modifier.size(48.dp))
-                        Column(Modifier.weight(1f).padding(start=12.dp), verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                        CoverThumb(track.cover,"",MediaMode.AUDIO,Modifier.size(42.dp))
+                        Column(Modifier.weight(1f).padding(start=10.dp), verticalArrangement=Arrangement.spacedBy(2.dp)) {
                             Text(track.title,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
                             Row(verticalAlignment=Alignment.CenterVertically) {
                                 Text(track.artist.ifBlank { "Artis belum diketahui" },modifier=Modifier.weight(1f,fill=false),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -100,7 +100,7 @@ fun MiniPlayer(state: PlayerViewModel.State, player: PlayerViewModel, expand: ()
                     IconButton(onClick=player::next,enabled=state.queueHasNext) { Icon(Icons.Outlined.SkipNext,"Lagu berikutnya") }
                     IconButton(onClick=player::stop) { Icon(Icons.Outlined.Close,"Tutup pemutar") }
                 } })
-                state.error?.let { Text(it,Modifier.padding(horizontal=14.dp),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
+                state.error?.let { Text(it,Modifier.padding(horizontal=12.dp),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
                 // Progres mini player memakai pil membulat agar sebaris dengan bentuk kartu.
                 Box(Modifier.fillMaxWidth().height(3.dp).background(accent.copy(alpha=0.18f))) {
                     Box(Modifier.fillMaxWidth(if (state.durationMs>0) (state.positionMs.toFloat()/state.durationMs).coerceIn(0f,1f) else 0f)
@@ -369,7 +369,7 @@ fun FullPlayer(state: PlayerViewModel.State, player: PlayerViewModel, library: M
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize().background(background).verticalScroll(rememberScrollState()).padding(20.dp)) {
+                Column(Modifier.fillMaxSize().background(background).verticalScroll(rememberScrollState()).padding(16.dp)) {
                     header(Modifier.fillMaxWidth())
                     pagerPane(Modifier.fillMaxWidth().height(pageHeight))
                     if (pager.settledPage==0) Text(stringResource(id.local.tubeflow.R.string.player_swipe_hint),
@@ -394,7 +394,7 @@ fun FullPlayer(state: PlayerViewModel.State, player: PlayerViewModel, library: M
 @Composable
 private fun PlayerCoverPage(track: PlayerViewModel.Track) {
     // Sisi sampul dibatasi tinggi pager juga, agar di landscape tidak meluber menutupi header.
-    BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp),contentAlignment=Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp),contentAlignment=Alignment.Center) {
         val side=minOf(maxWidth,maxHeight,380.dp)
         if (LocalTransformersTheme.current) {
             val scheme=MaterialTheme.colorScheme
@@ -436,11 +436,11 @@ private fun LyricsPage(
     Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accent.copy(alpha=0.28f),accent.copy(alpha=0.10f),Color.Transparent)))) {
         if (lines.isEmpty()) {
             // Lirik kosong: langsung tawarkan alat lirik yang sama dengan Koleksi.
-            Column(Modifier.fillMaxSize().padding(start=24.dp,end=24.dp,top=24.dp,bottom=56.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                Icon(Icons.Outlined.Lyrics,null,Modifier.size(44.dp),tint=accent)
-                Spacer(Modifier.height(12.dp))
+            Column(Modifier.fillMaxSize().padding(start=16.dp,end=16.dp,top=16.dp,bottom=40.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                Icon(Icons.Outlined.Lyrics,null,Modifier.size(36.dp),tint=accent)
+                Spacer(Modifier.height(8.dp))
                 Text(lyricError ?: "Lirik tersinkron belum tersedia.",style=MaterialTheme.typography.bodyLarge,textAlign=TextAlign.Center)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
                 ActionButton("Cari lirik", onSearch, icon = Icons.Outlined.Search, emphasis = ActionEmphasis.Primary)
                 ActionButton("Editor lirik", onEdit, icon = Icons.Outlined.EditNote, enabled = track.lyricUri != null)
                 if (track.lyricUri==null) Text("Editor waktu lirik tersedia setelah lirik dipilih.",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -453,9 +453,9 @@ private fun LyricsPage(
                     ActionButton("Cari lirik lain", onSearch, icon = Icons.Outlined.Search, emphasis = ActionEmphasis.Quiet)
                 }
                 toolError?.let { Text(it,Modifier.padding(horizontal=8.dp),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
-                LazyColumn(state=list,modifier=Modifier.fillMaxSize(),contentPadding=PaddingValues(top=16.dp,bottom=64.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                LazyColumn(state=list,modifier=Modifier.fillMaxSize(),contentPadding=PaddingValues(top=12.dp,bottom=48.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                     itemsIndexed(lines) { index,line ->
-                        Text(line.text.ifBlank { "♪" },Modifier.fillMaxWidth().clickable(onClickLabel="Putar dari baris lirik") { onSeek(line.atMs) }.padding(vertical=14.dp,horizontal=8.dp),
+                        Text(line.text.ifBlank { "♪" },Modifier.fillMaxWidth().clickable(onClickLabel="Putar dari baris lirik") { onSeek(line.atMs) }.padding(vertical=10.dp,horizontal=6.dp),
                             style=MaterialTheme.typography.titleLarge,fontWeight=if (index==activeIndex) FontWeight.ExtraBold else FontWeight.Medium,
                             color=if (index==activeIndex) accent else MaterialTheme.colorScheme.onSurfaceVariant, textAlign=TextAlign.Center)
                     }
@@ -594,7 +594,7 @@ private fun QueueDialog(state: PlayerViewModel.State, player: PlayerViewModel, d
         shape=if (transformers) CutCornerShape(topStart=28.dp,topEnd=0.dp,bottomEnd=0.dp,bottomStart=0.dp) else BottomSheetDefaults.ExpandedShape,
         dragHandle=handle,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(bottom=16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal=12.dp).padding(bottom=12.dp)) {
             if (transformers) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     IconBadge(Icons.AutoMirrored.Outlined.QueueMusic,size=44.dp)
@@ -627,10 +627,10 @@ private fun QueueDialog(state: PlayerViewModel.State, player: PlayerViewModel, d
                 leadingIcon={ Icon(Icons.Outlined.Search,null) },
                 trailingIcon={ if (query.isNotEmpty()) IconButton(onClick={ query="" }) {
                     Icon(Icons.Outlined.Close,stringResource(id.local.tubeflow.R.string.player_queue_clear_search))
-                } },modifier=Modifier.fillMaxWidth().padding(top=12.dp))
+                } },modifier=Modifier.fillMaxWidth().padding(top=8.dp))
             if (query.isNotBlank()) Text(pluralStringResource(id.local.tubeflow.R.plurals.player_queue_results,positions.size,positions.size),
-                Modifier.padding(top=8.dp),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical=12.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
                 FilterChip(selected=state.shuffle,onClick={ player.toggleShuffle() },enabled=state.queueTracks.size>1,
                     label={ Text("Acak") },leadingIcon={ Icon(Icons.Outlined.Shuffle,null,Modifier.size(18.dp)) })
                 FilterChip(selected=state.repeat!=PlaybackQueue.Repeat.OFF,onClick=player::cycleRepeat,
@@ -639,8 +639,8 @@ private fun QueueDialog(state: PlayerViewModel.State, player: PlayerViewModel, d
                 ActionChip(stringResource(id.local.tubeflow.R.string.action_clear_queue), { confirmClear = true }, icon = Icons.Outlined.DeleteSweep, destructive = true, enabled = state.queueTracks.size > 1)
             }
             if (positions.isEmpty()) Text(stringResource(id.local.tubeflow.R.string.player_queue_no_results),
-                Modifier.padding(vertical=24.dp),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            LazyColumn(state=list,modifier=Modifier.weight(1f,fill=false).heightIn(max=440.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Modifier.padding(vertical=16.dp),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyColumn(state=list,modifier=Modifier.weight(1f,fill=false).heightIn(max=400.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 items(positions,key={ position -> "${state.queueTracks[position].uri}#$position" }) { position ->
                     val queued=state.queueTracks[position]
                     val current=position==state.queueIndex

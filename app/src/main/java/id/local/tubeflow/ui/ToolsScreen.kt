@@ -63,7 +63,7 @@ fun ToolsScreen(
         verticalArrangement = Arrangement.spacedBy(UiSpacing.item),
     ) {
         PageHeading(stringResource(R.string.tools_title), stringResource(R.string.tools_subtitle), Icons.Outlined.Build)
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
             ToolTile(
                 title = stringResource(R.string.tools_lyrics_title),
                 description = stringResource(R.string.tools_lyrics_description),
@@ -79,7 +79,7 @@ fun ToolsScreen(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             ) { renameOpen = true }
         }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
             ToolTile(
                 title = stringResource(R.string.tools_karaoke_title),
                 description = stringResource(R.string.tools_karaoke_description),
@@ -164,15 +164,15 @@ private fun ToolTile(
 ) {
     Column(
         modifier
-            .heightIn(min = 150.dp)
+            .heightIn(min = 124.dp)
             .clip(MaterialTheme.shapes.medium)
             .clickable(enabled = enabled, onClickLabel = "Buka $title", onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 12.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
             .alpha(if (enabled) 1f else 0.45f),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        IconBadge(icon, size = 54.dp)
+        IconBadge(icon, size = 46.dp)
         Text(
             title,
             Modifier.fillMaxWidth(),

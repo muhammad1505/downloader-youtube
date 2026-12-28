@@ -297,7 +297,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
             Column {
                 TopAppBar(
                     title = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(UiSpacing.item), verticalAlignment = Alignment.CenterVertically) {
                             if (transformers) {
                                 val badgeShape = CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp)
                                 Box(

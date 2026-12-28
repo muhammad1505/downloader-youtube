@@ -61,8 +61,8 @@ fun SearchScreen(
                 },
             )
             Column(
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = UiSpacing.screen),
+                verticalArrangement = Arrangement.spacedBy(UiSpacing.item),
             ) {
                 OutlinedTextField(
                     value = keyword,
@@ -96,7 +96,7 @@ fun SearchScreen(
                 when {
                     state.busy -> Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
                     ) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Text(
@@ -124,7 +124,7 @@ fun SearchScreen(
                 LazyColumn(
                     Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(bottom = UiSpacing.group),
                 ) {
                     items(state.results, key = { it.url }) { result ->
                         SearchResultRow(result, onPick, onDownload, onPlay)
@@ -150,12 +150,12 @@ private fun SearchResultRow(
         color = scheme.surfaceContainerLow,
     ) {
         Row(
-            Modifier.padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.padding(UiSpacing.item),
+            horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.width(96.dp).aspectRatio(16f / 9f)
+                Modifier.width(88.dp).aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(8.dp)).background(scheme.surfaceVariant),
             ) {
                 if (result.thumbnail.isNotBlank()) {

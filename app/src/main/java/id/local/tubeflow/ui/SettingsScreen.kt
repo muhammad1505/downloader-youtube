@@ -284,7 +284,7 @@ fun SettingsScreen(
         if (section == "accounts") Panel(
             description = "Login Bstation diperlukan untuk episode Premium. TubeFlow memakai halaman login resmi Bstation, bukan formulir kata sandi sendiri.",
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
                 Icon(
                     if (bstationSignedIn) Icons.Outlined.AccountCircle else Icons.Outlined.Lock,
                     null,
@@ -335,7 +335,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             HorizontalDivider()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
                 Icon(
                     if (youtubeSignedIn) Icons.Outlined.AccountCircle else Icons.Outlined.Lock,
                     null,
@@ -945,15 +945,15 @@ private fun SettingsCategoryRow(
 ) {
     Row(
         modifier.fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 56.dp)
             .clip(MaterialTheme.shapes.small)
             .clickable(onClickLabel = "Buka $title", onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
     ) {
-        IconBadge(icon, size = 40.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        IconBadge(icon, size = 36.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleSmall,

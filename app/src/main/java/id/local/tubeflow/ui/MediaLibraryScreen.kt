@@ -202,7 +202,7 @@ fun MediaLibraryScreen(
             if (folderCards.isNotEmpty()) {
                 item { FolderSectionHeading(folderCards.size) }
                 items(folderCards.chunked(folderColumns), key = { row -> "folders:" + row.joinToString("|") { it.key } }) { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
                         row.forEach { (folder, total) ->
                             FolderTile(
                                 folder = folder,
@@ -318,7 +318,7 @@ fun MediaLibraryScreen(
         onDismissRequest = { filterOpen = false },
         title = { DialogTitle("Filter koleksi", icon = Icons.Outlined.FilterList) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
                 OptionMenu(
                     label = "Urutkan",
                     options = listOf("recent" to "Terbaru", "name" to "Nama", "size" to "Ukuran", "duration" to "Durasi"),
@@ -461,7 +461,7 @@ fun MediaLibraryScreen(
             ) {
                 Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp),
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconBadge(Icons.Outlined.Folder, size = 44.dp)
@@ -506,7 +506,7 @@ fun MediaLibraryScreen(
                     }
                     Text(
                         "Ganti nama folder memindahkan berkas Koleksi dan liriknya ke folder fisik baru. Playlist serta riwayat unduhan diperbarui mengikuti nama baru.",
-                        Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 18.dp),
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -628,7 +628,7 @@ private fun FolderTile(
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier.fillMaxWidth()
-            .heightIn(min = 112.dp)
+            .heightIn(min = 96.dp)
             .clip(MaterialTheme.shapes.medium)
             .combinedClickable(
                 onClickLabel = "Buka folder $label",
@@ -636,11 +636,11 @@ private fun FolderTile(
                 onClick = onOpen,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        IconBadge(Icons.Outlined.Folder, size = 48.dp)
+        IconBadge(Icons.Outlined.Folder, size = 42.dp)
         Text(
             name,
             style = MaterialTheme.typography.titleSmall,
@@ -673,19 +673,19 @@ private fun FolderMenuAction(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
     ) {
         Icon(
             icon,
             null,
-            Modifier.size(20.dp),
+            Modifier.size(18.dp),
             tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             label,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         )
     }

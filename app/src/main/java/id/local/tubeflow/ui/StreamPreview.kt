@@ -32,8 +32,8 @@ fun StreamPreviewDialog(state: StreamState, onClose: () -> Unit) {
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(
-                Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     if (state.error != null) "Tidak dapat memutar" else "Menyiapkan pemutaran…",
@@ -48,7 +48,7 @@ fun StreamPreviewDialog(state: StreamState, onClose: () -> Unit) {
                 } else {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
                     ) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Text(

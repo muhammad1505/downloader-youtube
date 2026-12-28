@@ -104,7 +104,7 @@ fun StatusClipDialog(item: MediaItem, onDismiss: () -> Unit) {
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(UiSpacing.item),
             ) {
                 Text(item.displayName, style = MaterialTheme.typography.titleSmall)
                 if (durationMs <= 0) {

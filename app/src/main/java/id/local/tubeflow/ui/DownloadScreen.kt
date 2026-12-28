@@ -666,7 +666,7 @@ internal fun DownloadComposer(
                     }
 
                     AnimatedVisibility(advanced, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
                             if (mode == MediaMode.VIDEO) {
                                 OptionMenu("Resolusi", resolutionOptions, qualityTier, onSelect = { qualityTier = it; preset = "" })
                                 Text(
@@ -923,7 +923,7 @@ private fun spotifyDeltaLabel(delta: Long): String = when {
 private fun SpotifyPreviewCard(track: SpotifyTrack, candidates: List<SpotifyCandidate>, selected: String, onSelect: (String) -> Unit) {
     SectionCard {
         Column(Modifier.padding(UiSpacing.panel), verticalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
                 AsyncImage(
                     model = track.coverUrl,
                     contentDescription = "Sampul album Spotify",
@@ -1004,7 +1004,7 @@ private fun SpotifyCollectionCard(
     val kindLabel = if (collection.kind == SpotifyKind.ALBUM) "Album" else "Playlist"
     SectionCard {
         Column(Modifier.padding(UiSpacing.panel), verticalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
                 AsyncImage(
                     model = collection.coverUrl,
                     contentDescription = "Sampul $kindLabel Spotify",

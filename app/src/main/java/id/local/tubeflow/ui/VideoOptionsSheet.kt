@@ -214,7 +214,7 @@ internal fun VideoOptionsSheet(
     ) {
         VideoDialogBrightness((LocalView.current.parent as? DialogWindowProvider)?.window, brightnessOverride)
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
@@ -244,14 +244,14 @@ internal fun VideoOptionsSheet(
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = if (kind == VideoSheet.MORE) 20.dp else 4.dp),
+                    modifier = Modifier.padding(horizontal = if (kind == VideoSheet.MORE) 16.dp else 4.dp),
                 )
             }
             when (kind) {
                 VideoSheet.SPEED -> {
                     SheetSection("Kecepatan")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -278,7 +278,7 @@ internal fun VideoOptionsSheet(
                     SheetSection("Subtitle tambahan")
                     OutlinedButton(
                         onClick = onPickSubtitle,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = PlayerContent),
                     ) {
                         Text("Pilih berkas SRT / VTT / ASS / TTML")
@@ -297,7 +297,7 @@ internal fun VideoOptionsSheet(
                     }
                     SheetSection("Ukuran teks")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -307,7 +307,7 @@ internal fun VideoOptionsSheet(
                     }
                     SheetSection("Gaya teks")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -317,7 +317,7 @@ internal fun VideoOptionsSheet(
                     }
                     SheetSection("Posisi vertikal")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -329,7 +329,7 @@ internal fun VideoOptionsSheet(
                     }
                     SheetSection("Latar teks")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -342,7 +342,7 @@ internal fun VideoOptionsSheet(
                     SheetHint("Transparan menyisakan garis tepi saja, sehingga kotak latar tidak menutupi bagian video.")
                     SheetSection("Delay subtitle")
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -390,7 +390,7 @@ internal fun VideoOptionsSheet(
                 VideoSheet.DISPLAY -> {
                     SheetSection(androidx.compose.ui.res.stringResource(id.local.tubeflow.R.string.video_brightness_title))
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -402,8 +402,8 @@ internal fun VideoOptionsSheet(
                         }
                     }
                     if (state.brightnessMode == VideoBrightnessMode.MANUAL) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
                             Text("${(state.manualBrightness * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
                             Scrubber(value = state.manualBrightness * 100, duration = 100f,
                                 onScrub = { video.setManualBrightness(it / 100, persist = false) },
@@ -417,7 +417,7 @@ internal fun VideoOptionsSheet(
                         id.local.tubeflow.R.string.video_brightness_auto_help else id.local.tubeflow.R.string.video_brightness_manual_help))
                     SheetSection("Rasio layar")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -435,7 +435,7 @@ internal fun VideoOptionsSheet(
                     )
                     SheetSection("Rotasi layar")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -446,7 +446,7 @@ internal fun VideoOptionsSheet(
                     SheetHint("Otomatis mengikuti sensor dan mengabaikan kunci rotasi sistem saat pemutar terbuka.")
                     SheetSection("Ulangi")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -457,7 +457,7 @@ internal fun VideoOptionsSheet(
                 }
                 VideoSheet.EFFECTS -> {
                     SheetSection(androidx.compose.ui.res.stringResource(id.local.tubeflow.R.string.video_volume_boost_title))
-                    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    FlowRow(Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         VideoVolumePolicy.steps.forEach { db ->
                             ChoicePill(if (db == 0) androidx.compose.ui.res.stringResource(id.local.tubeflow.R.string.video_volume_normal)
@@ -474,7 +474,7 @@ internal fun VideoOptionsSheet(
                     }))
                     SheetSection("Equalizer")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -484,7 +484,7 @@ internal fun VideoOptionsSheet(
                     }
                     SheetSection("Efek audio")
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -496,7 +496,7 @@ internal fun VideoOptionsSheet(
                     SheetSection("Smart Enhance")
                     if (id.local.tubeflow.core.PlaybackPower.saving) SheetHint(androidx.compose.ui.res.stringResource(id.local.tubeflow.R.string.power_saver_effects))
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -524,7 +524,7 @@ internal fun VideoOptionsSheet(
                     // Baris memakai QueueRow yang sama dengan antrean audio (sampul, judul,
                     // status lampiran, label "Sedang diputar"); warna tetap palet pemutar.
                     LazyColumn(
-                        Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(horizontal = 16.dp),
+                        Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(horizontal = UiSpacing.screen),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(vertical = 8.dp),
                     ) {
@@ -609,16 +609,16 @@ internal fun VideoQueuePanel(
                 // Panel ringkas: di portrait memakai 76% layar, sedangkan di lanskap lebarnya
                 // dibatasi 320 dp supaya gambar yang sedang diputar tidak tertutup separuh layar.
                 .width(panelWidth)
-                .padding(horizontal = 12.dp, vertical = 16.dp)
+                .padding(horizontal = 12.dp, vertical = 12.dp)
                 .pointerInput(Unit) { detectTapGestures { } },
             color = playerSheet(),
             contentColor = PlayerContent,
             shape = MaterialTheme.shapes.large,
             shadowElevation = 18.dp,
         ) {
-            Column(Modifier.fillMaxSize().padding(vertical = 10.dp)) {
+            Column(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -669,7 +669,7 @@ internal fun VideoQueuePanel(
 private fun SheetSection(text: String) {
     Text(
         text,
-        Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp),
+        Modifier.padding(start = UiSpacing.screen, end = UiSpacing.screen, top = 10.dp, bottom = 4.dp),
         style = MaterialTheme.typography.labelMedium,
         color = PlayerMuted,
     )
@@ -679,7 +679,7 @@ private fun SheetSection(text: String) {
 private fun SheetHint(text: String) {
     Text(
         text,
-        Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.padding(horizontal = UiSpacing.screen, vertical = 12.dp),
         style = MaterialTheme.typography.bodySmall,
         color = PlayerMuted,
     )
@@ -688,7 +688,7 @@ private fun SheetHint(text: String) {
 @Composable
 private fun SheetChoice(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 13.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = UiSpacing.screen, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -705,17 +705,21 @@ private fun SheetChoice(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        shape = CircleShape,
-        color = if (selected) PlayerContent else Color.Transparent,
-        contentColor = if (selected) PlayerBackground else PlayerContent,
-        border = if (selected) null else BorderStroke(1.dp, PlayerContent.copy(alpha = 0.35f)),
-        modifier = Modifier.clickable(onClick = onClick),
+    Box(
+        Modifier.heightIn(min = 48.dp).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label,
-            Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.labelLarge,
-        )
+        Surface(
+            shape = CircleShape,
+            color = if (selected) PlayerContent else Color.Transparent,
+            contentColor = if (selected) PlayerBackground else PlayerContent,
+            border = if (selected) null else BorderStroke(1.dp, PlayerContent.copy(alpha = 0.35f)),
+        ) {
+            Text(
+                label,
+                Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }

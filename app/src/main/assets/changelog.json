@@ -1,5 +1,13 @@
 [
  {
+  "versionCode": 118,
+  "versionName": "1.1.103",
+  "highlights": [
+   "Semua menu kini memakai kepadatan yang sama: jarak layar, panel, baris, dan kartu lebih rapat sehingga lebih banyak konten terlihat sekaligus.",
+   "Komponen bersama seperti judul halaman, panel, kartu antrean, baris media, chip status, dan dialog diperkecil secara seragam tanpa mengubah tema atau palet.",
+   "Lembar opsi video, pemutar musik, lirik, antrean, pencarian, pengaturan, koleksi, dan dialog memakai token jarak yang sama; target sentuh utama tetap 48 dp."
+  ]
+ }, {
   "versionCode": 117,
   "versionName": "1.1.102",
   "highlights": [

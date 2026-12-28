@@ -55,7 +55,7 @@ fun BatterySetupPanel() {
         title = "Optimasi baterai · ${guidance.label}",
         description = guidance.summary,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiSpacing.item)) {
             Icon(
                 Icons.Outlined.BatteryFull,
                 null,

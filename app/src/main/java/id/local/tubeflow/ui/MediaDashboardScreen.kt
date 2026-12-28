@@ -278,7 +278,7 @@ private fun ActivityChart(points: List<DashboardCharts.Point>, cumulative: Boole
     if (largeText) Column(Modifier.fillMaxWidth(), verticalArrangement=Arrangement.spacedBy(4.dp)) {
         Text(label, style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style=MaterialTheme.typography.titleSmall)
-    } else Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+    } else Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(UiSpacing.item)) {
         Text(label, Modifier.weight(1f), style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, Modifier.widthIn(max=160.dp), style=MaterialTheme.typography.labelLarge)
     }

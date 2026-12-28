@@ -283,7 +283,7 @@ fun MediaActionBar(
                         if (spec.group != null && spec.group != currentGroup) {
                             Text(
                                 spec.group,
-                                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                                Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
