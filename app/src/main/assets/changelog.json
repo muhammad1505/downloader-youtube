@@ -1,5 +1,13 @@
 [
  {
+  "versionCode": 120,
+  "versionName": "1.1.105",
+  "highlights": [
+   "Tombol Acak di Koleksi kini memilih lagu awal secara acak, bukan selalu mulai dari lagu paling atas daftar.",
+   "Saat Ulangi Semua aktif dalam mode acak, urutan antrean diacak ulang setiap putaran dan lagu yang baru selesai tidak langsung diputar lagi.",
+   "Tombol Putar kini menyimpan preferensi acak menjadi nonaktif, sama seperti tombol Acak yang menyimpannya aktif."
+  ]
+ }, {
   "versionCode": 119,
   "versionName": "1.1.104",
   "highlights": [

@@ -153,7 +153,11 @@ class MediaLibraryViewModel(app: Application) : AndroidViewModel(app) {
                 val selected = withContext(Dispatchers.IO) { dao.page(captured.kind, captured.folder, captured.artist,
                     captured.album, SmartMedia.search(captured.query), captured.sort, 3000, captured.playlistId).first() }
                 if (filter.value.copy(limit = captured.limit) != captured) return@launch
-                val start = startUri?.let { uri -> selected.indexOfFirst { it.uri == uri } } ?: 0
+                val start = startUri?.let { uri ->
+                    selected.indexOfFirst { it.uri == uri }
+                } ?: if (shuffle == true)
+                    selected.indices.randomOrNull() ?: 0
+                else 0
                 if (selected.isEmpty() || start < 0) { _message.value = "Lagu tidak lagi cocok dengan daftar. Pilih ulang."; return@launch }
                 player.playAll(selected, start, shuffle)
             } catch (cancelled: CancellationException) { throw cancelled }

@@ -61,6 +61,12 @@ class PlaybackQueue<T> private constructor(
     /** Maju atas aksi pengguna. Repeat ONE tetap berpindah lagu; akhir antrean berhenti kecuali repeat ALL. */
     fun next(): PlaybackQueue<T>? = when {
         index + 1 < items.size -> rebuilt(items, index + 1)
+        repeat == Repeat.ALL && shuffled && size > 1 -> {
+            val mixed = items.shuffled()
+            // jangan ulang lagu yang baru selesai
+            rebuilt(if (mixed.first().id == items[index].id)
+                mixed.drop(1) + mixed.first() else mixed, 0)
+        }
         repeat == Repeat.ALL -> rebuilt(items, 0)
         else -> null
     }

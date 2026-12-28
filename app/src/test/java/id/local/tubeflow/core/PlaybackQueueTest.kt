@@ -21,6 +21,32 @@ class PlaybackQueueTest {
         assertEquals("a", second.cycleTo(PlaybackQueue.Repeat.ALL).next()!!.current)
     }
 
+    @Test fun repeatAllReshufflesAfterLastTrackWithoutImmediateRepeat() {
+        val shuffled = PlaybackQueue(listOf("a", "b", "c", "d"), 3)
+            .withPreferences(shuffled = true, repeat = PlaybackQueue.Repeat.ALL, random = Random(11))
+        val atEnd = shuffled.jumpTo(shuffled.size - 1)
+        val finished = atEnd.current
+        val next = atEnd.next()!!
+        assertEquals(0, next.index)
+        assertTrue(next.shuffled)
+        assertEquals(PlaybackQueue.Repeat.ALL, next.repeat)
+        assertEquals(shuffled.tracks.sorted(), next.tracks.sorted())
+        assertNotEquals(finished, next.current)
+        var current = next
+        repeat(8) {
+            val ended = current.jumpTo(current.size - 1)
+            val last = ended.current
+            current = ended.next()!!
+            assertNotEquals(last, current.current)
+            assertEquals(0, current.index)
+            assertTrue(current.shuffled)
+            assertEquals(shuffled.tracks.sorted(), current.tracks.sorted())
+        }
+        // Antrean satu lagu tetap berputar pada lagu yang sama.
+        val single = PlaybackQueue(listOf("only")).withPreferences(true, PlaybackQueue.Repeat.ALL, Random(2))
+        assertEquals("only", single.jumpTo(0).next()!!.current)
+    }
+
     @Test fun previousMovesBackAndWrapsOnlyWithRepeatAll() {
         val queue = PlaybackQueue(listOf("a", "b", "c"), 1)
         assertEquals("a", queue.previous()!!.current)

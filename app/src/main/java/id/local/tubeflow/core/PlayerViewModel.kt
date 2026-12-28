@@ -369,7 +369,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private fun startQueue(tracks: List<Track>, start: Track?, shuffle: Boolean? = null) {
         if (tracks.isEmpty()) return
         val index = start?.let { wanted -> tracks.indexOfFirst { it.uri == wanted.uri }.coerceAtLeast(0) } ?: 0
-        if (shuffle == true) persistShuffle(true)
+        if (shuffle != null) persistShuffle(shuffle)
         handler.post {
             comparison = null; _comparing.value = false
             load(PlaybackQueue(tracks, index).withPreferences(shuffle ?: shufflePref, repeatPref))
