@@ -1,5 +1,15 @@
 [
  {
+  "versionCode": 115,
+  "versionName": "1.1.100",
+  "highlights": [
+   "Mesin bawaan yt-dlp diperbarui ke rilis 2026.12.12 dengan checksum resmi terverifikasi, sehingga ekstraksi YouTube memakai perbaikan terbaru.",
+   "Cache hasil olahan pemutar JavaScript diaktifkan lewat bootstrap dengan batas 4 berkas, 8 MiB, dan 7 hari, serta batas total folder cache mesin 32 MiB.",
+   "Pembaruan mesin kini diuji kompatibilitas dengan semua flag fitur sebelum dipakai; bila gagal, engine dan pengaturan sebelumnya dikembalikan otomatis.",
+   "Log aplikasi mencatat durasi ekstraksi untuk streaming dan pemeriksaan tautan agar percepatan cache bisa diukur di HP sebelum dan sesudahnya."
+  ]
+ },
+ {
   "versionCode": 114,
   "versionName": "1.1.99",
   "highlights": [

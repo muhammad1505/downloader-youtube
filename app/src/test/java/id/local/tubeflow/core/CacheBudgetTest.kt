@@ -1,39 +1,58 @@
 package id.local.tubeflow.core
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
-import java.io.File
-import java.nio.file.Files
+import org.junit.rules.TemporaryFolder
 
 class CacheBudgetTest {
-    @Test fun byteBudgetEvictsOldEntriesAndRetainsCurrentArtwork() {
-        val dir = Files.createTempDirectory("cover-budget").toFile()
-        try {
-            val old = File(dir, "old.jpg").apply { writeBytes(ByteArray(3)); setLastModified(1000) }
-            val newer = File(dir, "newer.jpg").apply { writeBytes(ByteArray(3)); setLastModified(2000) }
-            val active = File(dir, "current.jpg").apply { writeBytes(ByteArray(4)); setLastModified(3000) }
-            assertEquals(4L, CacheBudget.prune(dir, 6, keep = setOf(active)))
-            assertFalse(old.exists()); assertFalse(newer.exists()); assertTrue(active.exists())
-        } finally { dir.deleteRecursively() }
+    @get:Rule
+    val temporary = TemporaryFolder()
+
+    private fun write(folder: java.io.File, name: String, size: Int, ageMs: Long): java.io.File {
+        val file = java.io.File(folder, name)
+        file.writeBytes(ByteArray(size))
+        file.setLastModified(System.currentTimeMillis() - ageMs)
+        return file
     }
-    @Test fun entryBudgetLeavesNewestResponsesAndDoesNotRemoveFreshAtomicWriter() {
-        val dir = Files.createTempDirectory("response-budget").toFile()
-        try {
-            repeat(5) { File(dir, "$it.json").apply { writeText("x"); setLastModified(1000L + it) } }
-            val writer = File(dir, "writing.tmp").apply { writeText("pending"); setLastModified(System.currentTimeMillis()) }
-            assertEquals(2L, CacheBudget.prune(dir, 100, entriesLimit = 2))
-            assertEquals(setOf("3.json", "4.json", "writing.tmp"), dir.listFiles()!!.map { it.name }.toSet())
-            assertTrue(writer.exists())
-        } finally { dir.deleteRecursively() }
+
+    @Test
+    fun trimsOldestFilesUntilUnderBudget() {
+        val folder = temporary.newFolder("cache")
+        val old = write(folder, "old.json", 100, ageMs = 3_000)
+        val middle = write(folder, "middle.json", 100, ageMs = 2_000)
+        val newest = write(folder, "new.json", 100, ageMs = 1_000)
+
+        val removed = CacheBudget.trim(folder, 150)
+
+        assertEquals(200L, removed)
+        assertFalse(old.exists())
+        assertFalse(middle.exists())
+        assertTrue(newest.exists())
     }
-    @Test fun staleTemporaryIsReclaimedWhileDirectoriesAndProtectedEntriesRemain() {
-        val dir = Files.createTempDirectory("orphan-budget").toFile()
-        try {
-            val folder = File(dir, "nested").apply { mkdir() }
-            val stale = File(dir, "orphan.tmp").apply { writeText("partial"); setLastModified(1000) }
-            val kept = File(dir, "current.jpg").apply { writeText("image") }
-            CacheBudget.prune(dir, 100, keep = setOf(kept))
-            assertFalse(stale.exists()); assertTrue(folder.isDirectory); assertTrue(kept.isFile)
-        } finally { dir.deleteRecursively() }
+
+    @Test
+    fun keepsEverythingWhenAlreadyUnderBudget() {
+        val folder = temporary.newFolder("cache-fits")
+        val file = write(folder, "only.json", 100, ageMs = 1_000)
+
+        assertEquals(0L, CacheBudget.trim(folder, 1_000))
+        assertTrue(file.exists())
+    }
+
+    @Test
+    fun trimsNestedPlayerCacheFilesAndIgnoresInvalidInput() {
+        val folder = temporary.newFolder("cache-nested")
+        val section = java.io.File(folder, "challenge-solver").apply { mkdirs() }
+        val old = write(section, "player,old.json", 64, ageMs = 5_000)
+        val fresh = write(section, "player,new.json", 64, ageMs = 1_000)
+
+        assertTrue(CacheBudget.trim(folder, 64) >= 64L)
+        assertFalse(old.exists())
+        assertTrue(fresh.exists())
+        assertEquals(0L, CacheBudget.trim(java.io.File(folder, "missing"), 10))
+        assertEquals(0L, CacheBudget.trim(folder, -1))
     }
 }

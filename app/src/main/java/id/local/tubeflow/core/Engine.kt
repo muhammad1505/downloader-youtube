@@ -38,12 +38,56 @@ object Engine {
  }
  @Volatile private var assetInstalled = false
  fun isBusy(): Boolean = activeThreads.values.any { it.thread.isAlive }
- suspend fun activateStoredEngine(context: Context) = lock.withLock {
-  check(activeThreads.values.none { it.thread.isAlive }) { "Mesin media sedang dipakai." }
-  withContext(Dispatchers.IO) {
-   EngineUpdater.invalidateInstalledCache()
-   installEngineFile(context, force = true)
+ suspend fun activateStoredEngine(context: Context) {
+  if (!::processDirectory.isInitialized) {
+   processDirectory = File(context.noBackupFilesDir, "engine-processes").apply { mkdirs() }
   }
+  if (!::extractorCache.isInitialized) {
+   extractorCache = File(context.cacheDir, "extractor-cache").apply { mkdirs() }
+  }
+  installBootstrap(context)
+  installThreadsPlugin(context)
+  lock.withLock {
+   check(activeThreads.values.none { it.thread.isAlive }) { "Mesin media sedang dipakai." }
+   withContext(Dispatchers.IO) {
+    EngineUpdater.invalidateInstalledCache()
+    val target = engineTarget(context)
+    val previous = File(target.parentFile, "yt-dlp.previous")
+    previous.delete()
+    if (target.isFile) runCatching { EngineUpdater.atomicReplace(target, previous) }
+    try {
+     installEngineFile(context, force = true)
+     verifyEngineCompatibility()
+     previous.delete()
+    } catch (error: Throwable) {
+     runCatching {
+      if (previous.isFile) EngineUpdater.atomicReplace(previous, target) else target.delete()
+     }
+     previous.delete()
+     if (error is CancellationException) throw error
+     throw IllegalStateException(
+      "Mesin media baru gagal uji kompatibilitas; mesin sebelumnya dipakai kembali.",
+      error,
+     )
+    }
+   }
+  }
+ }
+ /**
+  * Uji ringan setelah aktivasi: semua flag --tubeflow-* dipasang lalu --version dijalankan.
+  * Fungsi internal yt-dlp yang dipatch bootstrap yang hilang atau berubah membuat perintah gagal,
+  * sehingga engine baru ditolak sebelum dipakai pengguna.
+  */
+ private suspend fun verifyEngineCompatibility() {
+  val request = YoutubeDLRequest("https://www.youtube.com/watch?v=BaW_jenozKc")
+   .addOption("--ignore-config").addOption("--no-colors")
+   .addOption("--tubeflow-compress-cover")
+   .addOption("--tubeflow-mix-snapshot")
+   .addOption("--tubeflow-validate-resume")
+   .addOption("--tubeflow-optional-audio")
+   .addOption("--version")
+  val output = execute(request, "engine-compat-${System.nanoTime()}", null)
+  check(output.isNotBlank()) { "Mesin media tidak melaporkan versi." }
  }
  private fun installBundledEngine(context: Context) {
   if(assetInstalled) return
@@ -51,6 +95,7 @@ object Engine {
   installBootstrap(context)
   installThreadsPlugin(context)
   extractorCache=File(context.cacheDir, "extractor-cache").apply { mkdirs() }
+  CacheBudget.trim(extractorCache, CacheBudget.EXTRACTOR_CACHE_BYTES)
   processDirectory=File(context.noBackupFilesDir,"engine-processes").apply { mkdirs() }
   processDirectory.listFiles()?.forEach { record ->
    val token=record.name.removeSuffix(".json")

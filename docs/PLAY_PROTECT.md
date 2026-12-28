@@ -82,3 +82,42 @@ SHA-256; pembaruan itu bukan pemasangan APK, tetapi tetap merupakan pemuatan kod
 saat runtime yang dapat menaikkan skor heuristik. 1.1.84 sudah dirilis dan
 izin baterai langsung sudah terbukti tidak ada di APK, tetapi belum ada bukti
 bahwa peringatan hilang sampai APK 1.1.84 dipindai ulang di perangkat yang sama.
+
+## Temuan 1.1.96–1.1.99 (28 Desember 2026)
+
+Pengguna melaporkan peringatan "aplikasi berbahaya" Play Protect saat instalasi
+pada dua rilis terakhir (1.1.98 dan 1.1.99) dan peringatan tetap muncul. Bukti
+pembandingan APK rilis tersebut:
+
+- Sertifikat signature v2 keempat APK identik: `CN=TubeFlow Release`,
+  SHA-256 `ebe3b40eb42c9b60fd044a011fc6a9e0cbfcde97c53accb2ea49934f4934dbd0`.
+  Bukan sertifikat debug.
+- Manifest 1.1.96, 1.1.97, 1.1.98, dan 1.1.99 tidak berbeda selain nomor versi.
+  Tidak ada izin baru, komponen baru, atau perubahan `exported` di antara
+  rilis-risil tersebut.
+- `REQUEST_INSTALL_PACKAGES` sudah ada sejak 1.1.89 (commit `02911fa`) untuk
+  updater engine dalam aplikasi, bukan ditambahkan pada 1.1.98/1.1.99.
+- Perbedaan isi ZIP 1.1.97 ke 1.1.99 hanya `AndroidManifest.xml` (nomor versi),
+  `META-INF/services/*`, `META-INF/version-control-info.textproto`,
+  `assets/changelog.json`, `assets/dexopt/baseline.prof*`, dan `classes.dex`.
+
+Kesimpulan: perubahan 1.1.98 (pengukuran buffering) dan 1.1.99 (pin SHA Action
+di workflow serta pemecahan file UI) tidak mengubah izin maupun isi APK yang
+biasa menjadi pemicu klasifikasi bahaya. Peringatan paling mungkin berasal dari
+heuristik Play Protect untuk aplikasi sideload yang meminta pemasangan paket
+(`REQUEST_INSTALL_PACKAGES`), memuat engine yt-dlp, dan mengunduh/menjalankan
+pembaruan engine saat runtime, ditambah setiap APK baru mempunyai hash yang
+belum dikenal reputasinya. Dialog peringatan juga dapat tetap tampil sampai
+pemindaian ulang selesai atau pengguna memilih opsi lanjutan secara eksplisit.
+
+Tindakan yang mungkin:
+
+1. Kirim teks/screenshot persis dialog, versi APK, hash SHA-256, dan waktu
+   pemindaian supaya jenis peringatan dapat ditentukan.
+2. Cocokkan SHA-256 APK dengan aset GitHub Release resmi; bila cocok, pilih
+   opsi pemindaian/kirim untuk evaluasi, bukan menonaktifkan Play Protect.
+3. Jika peringatan terus muncul dan mengganggu, opsi produk yang dapat diambil
+   adalah menghapus `REQUEST_INSTALL_PACKAGES` dan mengganti pembaruan engine
+   dalam aplikasi menjadi unduhan manual lewat browser (perlu persetujuan
+   pengguna karena mengubah alur updater), atau mengajukan appeal ke Google
+   dengan APK dan hash resmi.

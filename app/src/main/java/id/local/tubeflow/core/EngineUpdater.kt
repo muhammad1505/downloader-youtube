@@ -142,12 +142,31 @@ object EngineUpdater {
                 if (!target.isFile || sha256(target) != actual) {
                     atomicReplace(temporary, target)
                 }
+                val manifestFile = manifestFile(app)
+                val previousManifest = if (manifestFile.isFile) manifestFile.readBytes() else null
                 writeManifest(app, release, target.name)
                 _state.value = EngineUpdateState.Installing(release)
                 try {
                     Engine.activateStoredEngine(app)
                 } catch (error: Throwable) {
-                    runCatching { removeOverride(app) }
+                    // Kembalikan manifest dan engine yang dipakai sebelum pembaruan ini.
+                    runCatching {
+                        if (previousManifest != null) {
+                            val temporary = File(manifestFile.parentFile, "manifest.previous.tmp")
+                            FileOutputStream(temporary).use { output ->
+                                output.write(previousManifest)
+                                output.fd.sync()
+                            }
+                            atomicReplace(temporary, manifestFile)
+                        } else {
+                            Files.deleteIfExists(manifestFile.toPath())
+                        }
+                        invalidateInstalledCache()
+                        Engine.activateStoredEngine(app)
+                    }.onFailure {
+                        runCatching { removeOverride(app) }
+                        invalidateInstalledCache()
+                    }
                     throw EngineUpdateException("Engine baru gagal diaktifkan. Engine lama tetap dipakai.", error)
                 }
                 invalidateInstalledCache()

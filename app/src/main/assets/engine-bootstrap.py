@@ -10,6 +10,78 @@ from pathlib import Path
 import re
 import runpy
 import sys
+import time
+
+
+PLAYER_CACHE_MAX_BYTES = 8 * 1024 * 1024
+PLAYER_CACHE_MAX_FILES = 4
+PLAYER_CACHE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
+
+
+def enable_preprocessed_player_cache():
+    """Reuse yt-dlp's preprocessed player script cache so YouTube extraction is faster.
+
+    The upstream flag is disabled by default because the files are large and upstream
+    has no rotation; prune_player_cache bounds it. Fail soft when upstream moves or
+    removes the attribute: extraction still works without the cache.
+    """
+    try:
+        from yt_dlp.extractor.youtube.jsc._builtin import ejs
+    except Exception:
+        return False
+    enabled = False
+    for value in vars(ejs).values():
+        if isinstance(value, type) and hasattr(value, '_ENABLE_PREPROCESSED_PLAYER_CACHE'):
+            value._ENABLE_PREPROCESSED_PLAYER_CACHE = True
+            enabled = True
+    return enabled
+
+
+def cache_directory(arguments):
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        if argument == '--cache-dir' and index + 1 < len(arguments):
+            return Path(arguments[index + 1])
+        if argument.startswith('--cache-dir='):
+            return Path(argument.split('=', 1)[1])
+        index += 1
+    return None
+
+
+def prune_player_cache(root, now=None):
+    """Keep only the newest preprocessed player scripts: bounded files, bytes, and age."""
+    if root is None or not root.is_dir():
+        return
+    now = time.time() if now is None else now
+    files = []
+    try:
+        candidates = list(root.rglob('player,*'))
+    except OSError:
+        return
+    for entry in candidates:
+        try:
+            if not entry.is_file():
+                continue
+            stat = entry.stat()
+        except OSError:
+            continue
+        if now - stat.st_mtime > PLAYER_CACHE_MAX_AGE_SECONDS:
+            try:
+                entry.unlink()
+            except OSError:
+                pass
+            continue
+        files.append((stat.st_mtime, stat.st_size, entry))
+    files.sort(key=lambda item: item[0], reverse=True)
+    total = 0
+    for index, (_, size, entry) in enumerate(files):
+        total += size
+        if index >= PLAYER_CACHE_MAX_FILES or total > PLAYER_CACHE_MAX_BYTES:
+            try:
+                entry.unlink()
+            except OSError:
+                pass
 
 
 def control_arguments(arguments):
@@ -309,10 +381,12 @@ def run():
         os.fsync(output.fileno())
     os.replace(temporary, control_file)
     original = Path(__file__).resolve().with_name("yt-dlp-original")
+    sys.path.insert(0, str(original))
+    cache_root = cache_directory(forwarded)
+    enable_preprocessed_player_cache()
+    prune_player_cache(cache_root)
     try:
         extensions = ("--tubeflow-compress-cover", "--tubeflow-mix-snapshot", "--tubeflow-validate-resume", "--tubeflow-optional-audio")
-        if any(flag in forwarded for flag in extensions):
-            sys.path.insert(0, str(original))
         if "--tubeflow-compress-cover" in forwarded:
             forwarded.remove("--tubeflow-compress-cover")
             install_cover_compression()
@@ -330,6 +404,7 @@ def run():
     finally:
         # Each attempt must use its own unpredictable path/token. Do not remove a
         # different attempt's file if a caller incorrectly reused that path.
+        prune_player_cache(cache_root)
         try:
             if json.loads(control_file.read_text()).get("token") == token:
                 control_file.unlink()
