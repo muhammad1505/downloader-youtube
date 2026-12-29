@@ -81,7 +81,9 @@ Script juga menerima empat variabel signing dari CI; lokasi file lokal dapat dig
 
 ## Status rilis
 
-Rilis **29 Desember 2026 — 1.1.108 (123)**: pencarian YouTube/YouTube Music lewat NewPipeExtractor dengan cadangan yt-dlp, log lama pencarian, teks status pencarian, dan aturan R8 agar kelas NewPipe tidak diubah. CI, build APK rilis, dan uji di perangkat belum dijalankan.
+Rilis **29 Desember 2026 — 1.1.109 (124)**: jalur cepat NewPipe kini punya cadangan klien `IOS_PRODUCER`. Bila klien visionOS NewPipeExtractor v0.27.2 menjawab `UNPLAYABLE` ("This video is not available", umumnya video Made for Kids), `NewPipeStream.resolveIosProducer` meminta respons player dengan klien `IOS_PRODUCER` (tanpa PoToken maupun JS player), lalu memetakan format H.264 hingga 1080p dan audio AAC ke `StreamRules` (batas 720p) dengan tautan HTTPS langsung. Bila klien itu juga gagal, pemutaran kembali memakai yt-dlp. **Verifikasi:** CI dan build APK rilis belum dijalankan.
+
+Rilis **29 Desember 2026 — 1.1.108 (123)**: pencarian YouTube/YouTube Music lewat NewPipeExtractor dengan cadangan yt-dlp, log lama pencarian, teks status pencarian, dan aturan R8 agar kelas NewPipe tidak diubah. **Verifikasi:** CI **Android tests** [52441559505](https://github.com/muhammad1505/downloader-youtube/actions/runs/52441559505) hijau pada `219136c`; **Release APK arm64** [52442444755](https://github.com/muhammad1505/downloader-youtube/actions/runs/52442444755) hijau pada tag `v1.1.108`. APK signed ARM64 **40.719.943 byte**, SHA-256 `b2f0c7820763024759371d7c59e281b47fa585e6b2fe7b34bb5e874abb418ce4`, `sha256sum -c` OK, audit native 145 ELF 16 KB dan 13 kelas ZIP 0 gagal. Ukuran naik 459.292 byte dari 1.1.107 karena kelas NewPipeExtractor dan nanojson kini dipertahankan utuh. **Batas:** jalur cepat NewPipe masih gagal dengan `UNPLAYABLE` di perangkat, lalu yt-dlp memakan 111 detik; perbaikannya ada di 1.1.109.
 
 Daftar temuan bug dan panduan pengerjaan berikutnya tersedia di [docs/BUG_FINDINGS.md](docs/BUG_FINDINGS.md), termasuk prioritas, lokasi kode, status perbaikan, dan checklist verifikasi.
 

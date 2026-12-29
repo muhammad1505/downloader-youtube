@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 124,
+  "versionName": "1.1.109",
+  "highlights": [
+   "Video yang ditolak jalur cepat NewPipe (status UNPLAYABLE, umumnya video Made for Kids) kini diputar lewat klien IOS_PRODUCER tanpa menyalakan Python.",
+   "Klien IOS_PRODUCER memberi video H.264 hingga 720p dan audio AAC dengan tautan HTTPS langsung, memakai aturan streaming yang sama.",
+   "Bila kedua klien NewPipe tetap gagal, pemutaran kembali memakai mesin yt-dlp seperti sebelumnya."
+  ]
+ },
+ {
   "versionCode": 123,
   "versionName": "1.1.108",
   "highlights": [

@@ -1,5 +1,7 @@
 package id.local.tubeflow.core
 
+import com.grack.nanojson.JsonObject
+import com.grack.nanojson.JsonWriter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -9,8 +11,13 @@ import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.services.youtube.InnertubeClientRequestInfo
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
+import org.schabi.newpipe.extractor.utils.JsonUtils
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
@@ -34,6 +41,10 @@ import java.util.Locale
 object NewPipeStream {
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0"
+    private const val IOS_PRODUCER_UA =
+        "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
+    private const val IOS_PRODUCER_PLAYER_URL =
+        "https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false&t="
 
     private val hosts = setOf(
         "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be",
@@ -63,7 +74,19 @@ object NewPipeStream {
         return withContext(Dispatchers.IO) {
             try {
                 ensureInitialized()
-                val info = StreamInfo.getInfo(trimmed)
+                val info = try {
+                    StreamInfo.getInfo(trimmed)
+                } catch (failure: ContentNotAvailableException) {
+                    // Klien visionOS di NewPipeExtractor v0.27.2 menolak video "Made for Kids"
+                    // dengan UNPLAYABLE. Klien IOS_PRODUCER masih menyajikan video itu.
+                    if (failure.javaClass == ContentNotAvailableException::class.java &&
+                        failure.message.orEmpty().contains("UNPLAYABLE", ignoreCase = true)
+                    ) {
+                        AppLog.info(LogCategory.ENGINE, "NewPipe visionOS menolak video; mencoba klien IOS_PRODUCER.")
+                        return@withContext resolveIosProducer(trimmed)
+                    }
+                    throw failure
+                }
                 val live = info.streamType == StreamType.LIVE_STREAM ||
                     info.streamType == StreamType.AUDIO_LIVE_STREAM
                 val plan = StreamRules.choose(
@@ -145,6 +168,153 @@ object NewPipeStream {
                 null
             }
         }
+    }
+
+    /**
+     * Ambil stream lewat klien IOS_PRODUCER ketika klien visionOS menolak video (status
+     * UNPLAYABLE, umumnya video "Made for Kids"). Klien ini tidak butuh PoToken maupun JS player
+     * dan hanya memberi H.264 hingga 1080p serta audio AAC dengan tautan HTTPS langsung.
+     */
+    private fun resolveIosProducer(url: String): StreamTarget? {
+        val videoId = Selection.videoId(url) ?: return null
+        return try {
+            val localization = Localization("id", "ID")
+            val country = ContentCountry("ID")
+            val client = InnertubeClientRequestInfo.ofVisionOsClient()
+            client.clientInfo.clientName = "IOS_PRODUCER"
+            client.clientInfo.clientVersion = "0.147.945"
+            client.clientInfo.clientId = "92"
+            client.clientInfo.clientScreen = "WATCH"
+            client.deviceInfo.deviceMake = "Apple"
+            client.deviceInfo.deviceModel = "iPhone16,2"
+            client.deviceInfo.osName = "iPhone"
+            client.deviceInfo.osVersion = "18.3.2.22D82"
+            client.deviceInfo.androidSdkVersion = -1
+            val headers = mapOf(
+                "User-Agent" to listOf(IOS_PRODUCER_UA),
+                "X-Goog-Api-Format-Version" to listOf("2"),
+            )
+            client.clientInfo.visitorData = YoutubeParsingHelper.getVisitorDataFromInnertube(
+                client, localization, country, headers, YoutubeParsingHelper.YOUTUBEI_V1_URL, null, false,
+            )
+            val cpn = YoutubeParsingHelper.generateContentPlaybackNonce()
+            val builder = YoutubeParsingHelper.prepareJsonBuilder(localization, country, client, null)
+            builder.value("videoId", videoId).value("cpn", cpn).value("contentCheckOk", true).value("racyCheckOk", true)
+            val body = JsonWriter.string(builder.done()).toByteArray(Charsets.UTF_8)
+            val playerUrl = IOS_PRODUCER_PLAYER_URL +
+                YoutubeParsingHelper.generateTParameter() + "&id=" + videoId
+            val response = NewPipe.getDownloader().postWithContentTypeJson(playerUrl, headers, body, localization)
+            val json = JsonUtils.toJsonObject(YoutubeParsingHelper.getValidJsonResponseBody(response))
+            val target = iosProducerTarget(json, url)
+            if (target == null) {
+                AppLog.info(LogCategory.ENGINE, "Klien IOS_PRODUCER tidak menemukan tautan; memakai mesin standar.")
+            } else {
+                AppLog.info(LogCategory.ENGINE, "Jalur cepat NewPipe memakai klien IOS_PRODUCER.")
+            }
+            target
+        } catch (failure: Exception) {
+            AppLog.info(
+                LogCategory.ENGINE,
+                "Klien IOS_PRODUCER gagal (${failure.javaClass.simpleName}: ${failure.message.orEmpty().take(120)}); memakai mesin standar.",
+            )
+            null
+        } catch (failure: LinkageError) {
+            AppLog.warn(LogCategory.ENGINE, "Pustaka NewPipe gagal dimuat; memakai mesin standar.")
+            null
+        }
+    }
+
+    /** Memetakan respons player IOS_PRODUCER ke [StreamTarget] dengan aturan [StreamRules]. */
+    internal fun iosProducerTarget(json: JsonObject, sourceUrl: String): StreamTarget? {
+        val playability = json.getObject("playabilityStatus") ?: return null
+        if (!playability.getString("status").orEmpty().equals("OK", ignoreCase = true)) return null
+        val details = json.getObject("videoDetails")
+        val streaming = json.getObject("streamingData") ?: return null
+        val videos = mutableListOf<StreamOption>()
+        val videoOnly = mutableListOf<StreamOption>()
+        val audios = mutableListOf<StreamOption>()
+        if (streaming.has("formats")) {
+            val formats = streaming.getArray("formats")
+            for (index in 0 until formats.size) {
+                val item = formats.getObject(index) ?: continue
+                val option = item.streamOption(videoOnly = false) ?: continue
+                if (option.height > 0) videos += option else audios += option
+            }
+        }
+        if (streaming.has("adaptiveFormats")) {
+            val formats = streaming.getArray("adaptiveFormats")
+            for (index in 0 until formats.size) {
+                val item = formats.getObject(index) ?: continue
+                val option = item.streamOption(videoOnly = true) ?: continue
+                if (item.getString("mimeType").orEmpty().startsWith("video/")) videoOnly += option else audios += option
+            }
+        }
+        val hlsUrl = if (streaming.has("hlsManifestUrl")) streaming.getString("hlsManifestUrl").orEmpty() else ""
+        val live = details?.let { it.has("isLiveContent") && it.getBoolean("isLiveContent") } == true
+        val plan = StreamRules.choose(videos, videoOnly, audios, hlsUrl, live) ?: return null
+        val title = details?.getString("title").orEmpty()
+        val durationMs = details?.getString("lengthSeconds").orEmpty().toLongOrNull()
+            ?.times(1000L)?.coerceAtLeast(0L) ?: 0L
+        val headers = mapOf("User-Agent" to USER_AGENT)
+        return when (plan) {
+            is StreamPlan.Hls -> StreamTarget(
+                url = plan.url,
+                headers = headers,
+                title = title,
+                durationMs = durationMs,
+                sourceUrl = sourceUrl,
+            )
+            is StreamPlan.Direct -> StreamTarget(
+                url = plan.video.url,
+                headers = headers,
+                title = title,
+                durationMs = durationMs,
+                audioUrl = plan.audio?.url,
+                audioHeaders = if (plan.audio != null) headers else emptyMap(),
+                sourceUrl = sourceUrl,
+            )
+        }
+    }
+
+    private fun JsonObject.streamOption(videoOnly: Boolean): StreamOption? {
+        val mime = getString("mimeType").orEmpty()
+        val url = getString("url").orEmpty()
+        if (!url.startsWith("https://")) return null
+        val container = mime.substringBefore(';').substringAfter('/', "").trim()
+        val codec = codecOf(mime)
+        val bitrate = getInt("bitrate", 0).let { if (it > 0) it else getInt("averageBitrate", 0) } / 1000
+        return if (mime.startsWith("video/")) {
+            val height = getInt("height", 0).let {
+                if (it > 0) it else StreamRules.parseHeight(getString("qualityLabel").orEmpty())
+            }
+            StreamOption(
+                url = url,
+                container = container,
+                codec = codec,
+                height = height,
+                bitrateKbps = bitrate,
+                videoOnly = videoOnly,
+            )
+        } else if (mime.startsWith("audio/")) {
+            StreamOption(
+                url = url,
+                container = container,
+                codec = codec,
+                bitrateKbps = bitrate,
+                originalAudio = true,
+            )
+        } else {
+            null
+        }
+    }
+
+    private fun codecOf(mimeType: String): String {
+        val marker = "codecs=\""
+        val start = mimeType.indexOf(marker)
+        if (start < 0) return ""
+        val valueStart = start + marker.length
+        val end = mimeType.indexOf('"', valueStart)
+        return if (end > valueStart) mimeType.substring(valueStart, end) else ""
     }
 
     private fun StreamInfoItem.metadata(platform: SearchPlatform): VideoMetadata? {

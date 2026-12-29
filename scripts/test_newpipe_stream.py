@@ -103,6 +103,18 @@ class NewPipeStreamTest(unittest.TestCase):
         self.assertLess(search.index("NewPipeStream.search(trimmed, platform, limit)"), search.index("initialize(context)"))
         self.assertIn("searchCache.put(target, results)", search)
 
+    def test_newpipe_falls_back_to_ios_producer_on_unplayable(self):
+        resolver = read(JAVA, "core/NewPipeStream.kt")
+        self.assertIn("ContentNotAvailableException", resolver)
+        self.assertIn("resolveIosProducer", resolver)
+        self.assertIn('client.clientInfo.clientName = "IOS_PRODUCER"', resolver)
+        self.assertIn("getVisitorDataFromInnertube", resolver)
+        self.assertIn("prepareJsonBuilder", resolver)
+        self.assertIn("internal fun iosProducerTarget(json: JsonObject, sourceUrl: String): StreamTarget?", resolver)
+        self.assertIn("com.google.ios.youtubeproducer/0.147.945", resolver)
+        kotlin = read(TESTS, "core/NewPipeIosProducerTest.kt")
+        self.assertIn("class NewPipeIosProducerTest", kotlin)
+
     def test_newpipe_notice_and_license_are_bundled(self):
         notice = read(ASSETS, "notices/NEWPIPE_EXTRACTOR_NOTICE.txt")
         self.assertIn("NewPipeExtractor v0.27.2", notice)
