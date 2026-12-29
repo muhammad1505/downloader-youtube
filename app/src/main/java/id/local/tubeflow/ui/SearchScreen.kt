@@ -104,7 +104,8 @@ fun SearchScreen(
                     ) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Text(
-                            state.phase?.let { InspectionPhase.label(it) } ?: "Mencari…",
+                            if (state.phase == InspectionPhase.SEARCHING) "Mencari di ${state.platform.label}…"
+                            else state.phase?.let { InspectionPhase.label(it) } ?: "Mencari…",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         TextButton(onClick = onCancel) { Text("Hentikan") }

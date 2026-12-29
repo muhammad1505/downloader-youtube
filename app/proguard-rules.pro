@@ -25,7 +25,10 @@
 
 # NewPipeExtractor untuk jalur putar cepat. Rhino membongkar tanda tangan JavaScript
 # YouTube secara reflektif; pola timeago dan field protobuf juga dibaca lewat nama.
--keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
+# Jangan biarkan R8 mengganti nama atau membuang kelas NewPipe. Di rilis 1.1.107 jalur cepat
+# selalu gagal dengan nama galat teracak (qa0).
+-keep class org.schabi.newpipe.extractor.** { *; }
+-keep class com.grack.nanojson.** { *; }
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.javascript.engine.** { *; }
 -keep class org.mozilla.classfile.ClassFileWriter

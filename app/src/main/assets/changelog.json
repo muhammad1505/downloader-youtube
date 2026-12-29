@@ -1,5 +1,15 @@
 [
  {
+  "versionCode": 123,
+  "versionName": "1.1.108",
+  "highlights": [
+   "Kelas NewPipeExtractor tidak lagi diubah R8, untuk memperbaiki jalur cepat yang selalu gagal di APK rilis.",
+   "Pencarian YouTube dan YouTube Music kini memakai NewPipeExtractor, tanpa menyalakan Python; yt-dlp tetap jadi cadangan.",
+   "Log aplikasi mencatat lama pencarian dan alasan bila jalur cepat NewPipe tidak dipakai.",
+   "Teks status saat mencari kini menyebut platform yang dipilih, bukan lagi teks pencocokan lagu."
+  ]
+ },
+ {
   "versionCode": 122,
   "versionName": "1.1.107",
   "highlights": [

@@ -30,7 +30,9 @@ class NewPipeStreamTest(unittest.TestCase):
         self.assertIn("-keep class org.mozilla.classfile.ClassFileWriter", proguard)
         self.assertIn("-dontwarn org.mozilla.javascript.tools.**", proguard)
         self.assertIn("com.google.protobuf.GeneratedMessageLite", proguard)
-        self.assertIn("org.schabi.newpipe.extractor.timeago.patterns.**", proguard)
+        # Seluruh ekstraktor NewPipe dipertahankan agar nama kelas, metode, dan galat tidak diubah R8.
+        self.assertIn("-keep class org.schabi.newpipe.extractor.** { *; }", proguard)
+        self.assertIn("-keep class com.grack.nanojson.** { *; }", proguard)
 
     def test_extractor_is_only_used_for_supported_platforms(self):
         resolver = read(JAVA, "core/NewPipeStream.kt")
@@ -87,6 +89,19 @@ class NewPipeStreamTest(unittest.TestCase):
         self.assertIn("Ketuk hasil untuk memutar langsung", screen)
         app = read(JAVA, "ui/TubeFlowApp.kt")
         self.assertIn("hasil yang diketuk langsung diputar lewat jalur streaming", app)
+
+    def test_youtube_search_uses_newpipe_before_ytdlp(self):
+        resolver = read(JAVA, "core/NewPipeStream.kt")
+        self.assertIn('Localization("id", "ID")', resolver)
+        self.assertIn("suspend fun search(query: String, platform: SearchPlatform, limit: Int): List<VideoMetadata>?", resolver)
+        self.assertIn('ServiceList.YouTube.getSearchExtractor(query, listOf(filter), "")', resolver)
+        self.assertIn('SearchPlatform.YOUTUBE -> "videos"', resolver)
+        self.assertIn('SearchPlatform.YOUTUBE_MUSIC -> "music_songs"', resolver)
+        engine = read(JAVA, "core/Engine.kt")
+        search = engine[engine.index("suspend fun search("):engine.index("suspend fun streamTarget(")]
+        self.assertIn("NewPipeStream.search(trimmed, platform, limit)", search)
+        self.assertLess(search.index("NewPipeStream.search(trimmed, platform, limit)"), search.index("initialize(context)"))
+        self.assertIn("searchCache.put(target, results)", search)
 
     def test_newpipe_notice_and_license_are_bundled(self):
         notice = read(ASSETS, "notices/NEWPIPE_EXTRACTOR_NOTICE.txt")

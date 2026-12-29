@@ -81,6 +81,8 @@ Script juga menerima empat variabel signing dari CI; lokasi file lokal dapat dig
 
 ## Status rilis
 
+Rilis **29 Desember 2026 — 1.1.108 (123)**: pencarian YouTube/YouTube Music lewat NewPipeExtractor dengan cadangan yt-dlp, log lama pencarian, teks status pencarian, dan aturan R8 agar kelas NewPipe tidak diubah. CI, build APK rilis, dan uji di perangkat belum dijalankan.
+
 Daftar temuan bug dan panduan pengerjaan berikutnya tersedia di [docs/BUG_FINDINGS.md](docs/BUG_FINDINGS.md), termasuk prioritas, lokasi kode, status perbaikan, dan checklist verifikasi.
 
 Hasil [audit ulang 9 Oktober 2026](docs/REVIEW_2026-10-09.md): build dan tes host lulus, tetapi masih ada celah pencocokan lirik, cleanup, dan publikasi sidecar; seluruh temuan belum dinyatakan tuntas.

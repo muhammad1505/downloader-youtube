@@ -374,6 +374,16 @@ object Engine {
   require(trimmed.isNotEmpty()) { "Kata kunci pencarian kosong." }
   val target = PlatformSearch.target(platform, trimmed, limit)
   searchCache.get(target)?.let { return it }
+  val started = android.os.SystemClock.elapsedRealtime()
+  // YouTube dan YouTube Music dicari lewat NewPipe dulu, tanpa menyalakan Python.
+  if (platform == SearchPlatform.YOUTUBE || platform == SearchPlatform.YOUTUBE_MUSIC) {
+   onPhase(InspectionPhase.SEARCHING)
+   NewPipeStream.search(trimmed, platform, limit)?.let { found ->
+    AppLog.info(LogCategory.ENGINE, "Pencarian NewPipe selesai dalam ${android.os.SystemClock.elapsedRealtime() - started} ms.")
+    searchCache.put(target, found)
+    return found
+   }
+  }
   onPhase(InspectionPhase.PREPARING_ENGINE)
   initialize(context)
   onPhase(InspectionPhase.SEARCHING)
@@ -385,6 +395,7 @@ object Engine {
    val url = PlatformSearch.resultUrl(platform, entry.optString("webpage_url").ifBlank { entry.optString("url") }, entry.optString("id")) ?: return@mapNotNull null
    SourceMetadata.parse(entry, url)
   }
+  AppLog.info(LogCategory.ENGINE, "Pencarian yt-dlp selesai dalam ${android.os.SystemClock.elapsedRealtime() - started} ms.")
   searchCache.put(target, results)
   return results
  }

@@ -3,6 +3,8 @@ package id.local.tubeflow.core
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
@@ -49,7 +51,8 @@ object NewPipeStream {
         if (initialized) return
         synchronized(this) {
             if (initialized) return
-            NewPipe.init(HttpDownloader, Localization.fromLocale(Locale.getDefault()))
+            // Android melaporkan bahasa Indonesia sebagai "in", yang tidak dikenal YouTube.
+            NewPipe.init(HttpDownloader, Localization("id", "ID"))
             initialized = true
         }
     }
@@ -69,7 +72,10 @@ object NewPipeStream {
                     audios = info.audioStreams.mapNotNull { it.audioOption() },
                     hlsUrl = info.hlsUrl.orEmpty(),
                     live = live,
-                ) ?: return@withContext null
+                ) ?: run {
+                    AppLog.info(LogCategory.ENGINE, "NewPipe tidak menemukan tautan yang bisa diputar; memakai mesin standar.")
+                    return@withContext null
+                }
                 val title = info.name.orEmpty()
                 val durationMs = info.duration.coerceAtLeast(0L) * 1000L
                 val headers = mapOf("User-Agent" to USER_AGENT)
@@ -96,7 +102,7 @@ object NewPipeStream {
             } catch (failure: Exception) {
                 AppLog.info(
                     LogCategory.ENGINE,
-                    "Jalur cepat NewPipe gagal (${failure.javaClass.simpleName}); memakai mesin standar.",
+                    "Jalur cepat NewPipe gagal (${failure.javaClass.simpleName}: ${failure.message.orEmpty().take(120)}); memakai mesin standar.",
                 )
                 null
             } catch (failure: LinkageError) {
@@ -104,6 +110,60 @@ object NewPipeStream {
                 null
             }
         }
+    }
+
+    /**
+     * Pencarian YouTube/YouTube Music tanpa proses Python. Null (gagal atau kosong) membuat
+     * pemanggil memakai pencarian yt-dlp seperti sebelumnya.
+     */
+    suspend fun search(query: String, platform: SearchPlatform, limit: Int): List<VideoMetadata>? {
+        val filter = when (platform) {
+            SearchPlatform.YOUTUBE -> "videos"
+            SearchPlatform.YOUTUBE_MUSIC -> "music_songs"
+            else -> return null
+        }
+        return withContext(Dispatchers.IO) {
+            try {
+                ensureInitialized()
+                val extractor = ServiceList.YouTube.getSearchExtractor(query, listOf(filter), "")
+                extractor.fetchPage()
+                extractor.initialPage.items
+                    .filterIsInstance<StreamInfoItem>()
+                    .mapNotNull { item -> item.metadata(platform) }
+                    .take(limit)
+                    .ifEmpty { null }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                AppLog.info(
+                    LogCategory.ENGINE,
+                    "Pencarian NewPipe gagal (${failure.javaClass.simpleName}: ${failure.message.orEmpty().take(120)}); memakai mesin standar.",
+                )
+                null
+            } catch (failure: LinkageError) {
+                AppLog.warn(LogCategory.ENGINE, "Pustaka NewPipe gagal dimuat; memakai mesin standar.")
+                null
+            }
+        }
+    }
+
+    private fun StreamInfoItem.metadata(platform: SearchPlatform): VideoMetadata? {
+        val link = PlatformSearch.resultUrl(platform, url.orEmpty(), "") ?: return null
+        val channel = uploaderName.orEmpty()
+        // Gambar terkecil yang masih tajam untuk daftar, supaya hemat data dan memori.
+        val image = thumbnails.filter { it.height >= 180 }.minByOrNull { it.height }
+            ?: thumbnails.maxByOrNull { it.height }
+        return VideoMetadata(
+            title = name.orEmpty().ifBlank { "Video" },
+            uploader = channel,
+            durationSeconds = duration.coerceAtLeast(0L),
+            thumbnail = image?.url.orEmpty(),
+            url = link,
+            creator = channel,
+            platformId = SourcePlatforms.fromUrl(link).id,
+            sourceId = Selection.videoId(link).orEmpty(),
+            extractor = "Youtube",
+        )
     }
 
     /** Hanya stream HTTP progresif yang punya URL; manifest HLS/DASH ditangani terpisah. */
