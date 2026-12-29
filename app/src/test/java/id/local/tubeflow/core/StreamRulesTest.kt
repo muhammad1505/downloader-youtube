@@ -127,15 +127,14 @@ class StreamRulesTest {
             live = false,
         ) as StreamPlan.Hls
         assertEquals("https://media/fallback.m3u8", hls.url)
-        assertNull(
-            StreamRules.choose(
-                videos = listOf(video("https://media/muxed-1080", 1080)),
-                videoOnly = emptyList(),
-                audios = listOf(audio("https://media/aac-128")),
-                hlsUrl = "https://media/fallback.m3u8",
-                live = false,
-            )
-        )
+        val overCap = StreamRules.choose(
+            videos = listOf(video("https://media/muxed-1080", 1080)),
+            videoOnly = emptyList(),
+            audios = listOf(audio("https://media/aac-128")),
+            hlsUrl = "https://media/fallback.m3u8",
+            live = false,
+        ) as StreamPlan.Hls
+        assertEquals("https://media/fallback.m3u8", overCap.url)
         assertTrue(
             StreamRules.choose(emptyList(), emptyList(), emptyList(), "http://media/fallback.m3u8", false) == null
         )
