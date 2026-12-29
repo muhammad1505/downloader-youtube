@@ -569,6 +569,13 @@ class VideoPlaybackTest {
     }
 
     @Test
+    fun streamLinkRefreshGivesUpAfterBoundedAttempts() {
+        assertTrue(VideoPlayback.canRefreshStreamLink(0))
+        assertTrue(VideoPlayback.canRefreshStreamLink(VideoPlayback.LINK_REFRESH_MAX - 1))
+        assertFalse(VideoPlayback.canRefreshStreamLink(VideoPlayback.LINK_REFRESH_MAX))
+    }
+
+    @Test
     fun queuePanelWidthIsCappedForLandscape() {
         // Lanskap 1520 px pada density 1,7 adalah 894 dp; cap 320 dp mencegah panel menutupi
         // hampir separuh gambar. Di layar sempit, 76% tetap dipakai agar tidak terlalu lebar.

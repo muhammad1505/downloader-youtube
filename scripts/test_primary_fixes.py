@@ -46,10 +46,21 @@ class PrimaryFixesTest(unittest.TestCase):
         stream = read('core/StreamTarget.kt')
         view_model = read('core/VideoPlayerViewModel.kt')
         resume = read('core/VideoResumeStore.kt')
+        playback = read('core/VideoPlayback.kt')
         self.assertIn('val sourceUrl: String? = null', stream)
         self.assertIn('isExpiredLink', view_model)
         self.assertIn('Engine.streamTarget(', view_model)
+        self.assertIn('VideoPlayback.canRefreshStreamLink(linkRefreshCount)', view_model)
+        self.assertIn('private fun refreshStreamLink(', view_model)
+        self.assertIn('fun canRefreshStreamLink(', playback)
         self.assertIn('VideoPlayback.isRemote(uri)', resume)
+
+    def test_manual_retry_fetches_a_fresh_stream_link(self):
+        view_model = read('core/VideoPlayerViewModel.kt')
+        retry = view_model[view_model.index('    fun retry() {'):view_model.index('    fun useSoftwareDecoder()')]
+        self.assertIn('linkRefreshCount = 0', retry)
+        self.assertIn('refreshStreamLink(entry, index, target,', retry)
+        self.assertLess(retry.index('refreshStreamLink(entry, index, target,'), retry.index('needsDecoderRestart'))
 
 
 if __name__ == '__main__':

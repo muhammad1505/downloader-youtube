@@ -195,6 +195,8 @@ object VideoPlayback {
     const val NETWORK_STALL_TIMEOUT_MS = 25_000L
     /** Maksimal pemulihan otomatis per episode macet; setelah itu pengguna diberi pilihan. */
     const val STALL_MAX_RECOVERIES = 2
+    /** Maksimal penyegaran tautan streaming otomatis per episode kedaluwarsa. */
+    const val LINK_REFRESH_MAX = 2
     /** Pemutaran stabil selama ini dianggap pulih dan hitungan macet direset. */
     const val STALL_STEADY_PLAY_MS = 8_000L
     /** Panel antrean video memakai 76% lebar layar, tetapi tidak lebih dari 320 dp. */
@@ -352,6 +354,9 @@ object VideoPlayback {
 
     /** Pemulihan otomatis dibatasi agar berkas yang benar-benar rusak tidak direstart selamanya. */
     fun canRecoverStall(recoveries: Int): Boolean = recoveries < STALL_MAX_RECOVERIES
+
+    /** Penyegaran tautan streaming otomatis dibatasi agar tautan yang terus ditolak tidak berputar. */
+    fun canRefreshStreamLink(refreshes: Int): Boolean = refreshes < LINK_REFRESH_MAX
 
     /** Setelah fallback software gagal, pemutar harus dibuat ulang agar percobaan berikutnya bisa hardware. */
     fun needsDecoderRestart(hasPlayer: Boolean, softwareFallbackUsed: Boolean): Boolean =

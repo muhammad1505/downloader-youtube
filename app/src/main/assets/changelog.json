@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 129,
+  "versionName": "1.1.114",
+  "highlights": [
+   "Tombol Coba lagi pada pemutar streaming kini mengambil tautan video baru, bukan mengulang tautan lama yang sudah ditolak.",
+   "Tautan streaming yang ditolak sumber dicoba diperbarui otomatis hingga dua kali sebelum pemutar berhenti.",
+   "Pesan galat tautan kedaluwarsa kini jelas dan menyarankan menekan Coba lagi untuk memuat tautan baru."
+  ]
+ },
+ {
   "versionCode": 128,
   "versionName": "1.1.113",
   "highlights": [

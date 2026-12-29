@@ -123,8 +123,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private var bufferingSince = 0L
     /** Pemulihan otomatis yang sudah dipakai pada episode macet ini. */
     private var stallRecoveries = 0
-    /** Tautan streaming yang kedaluwarsa hanya diperbarui sekali per video. */
-    private var linkRefreshUsed = false
+    /** Tautan streaming yang kedaluwarsa diperbarui otomatis dengan anggaran terbatas per episode. */
+    private var linkRefreshCount = 0
     /** Posisi buffer terakhir dan waktu kapan buffer remote terakhir bertambah. */
     private var stalledBufferedMs = 0L
     private var stalledBufferedAt = 0L
@@ -247,7 +247,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                 finishStreamMetrics()
                 stallRecoveries = 0
                 bufferingSince = 0L
-                linkRefreshUsed = false
+                linkRefreshCount = 0
                 _state.value.entries.getOrNull(index)?.let { startStreamMetrics(it) }
             }
             lastPositionMs = position
@@ -329,64 +329,12 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             // Tautan streaming sementara (403/410) bisa diperbarui dari halaman asal, lalu
             // pemutaran dilanjutkan dari posisi terakhir tanpa memuat ulang layar.
             val entry = entries.getOrNull(index)
-            if (entry?.sourceUrl != null && !linkRefreshUsed && isExpiredLink(error)) {
-                linkRefreshUsed = true
-                fallbackJob?.cancel()
-                bufferingSince = 0L
-                val startPlaying = player?.playWhenReady ?: current.playing
-                _state.value = _state.value.copy(
-                    playing = false,
-                    buffering = true,
-                    ready = false,
-                    positionMs = position,
-                    error = null,
-                )
-                fallbackJob = viewModelScope.launch {
-                    try {
-                        AppLog.info(LogCategory.PLAYER, "Tautan streaming kedaluwarsa; memperbarui dari sumber.")
-                        val target = Engine.streamTarget(
-                            getApplication(),
-                            entry.sourceUrl,
-                            "stream-refresh-${System.currentTimeMillis()}",
-                            bypassCache = true,
-                            qualityHeight = entry.streamQualityHeight,
-                        )
-                        if (!_state.value.active) return@launch
-                        val updated = entries.toMutableList().also { list ->
-                            list[index] = entry.copy(
-                                uri = target.url,
-                                headers = target.headers,
-                                audioUri = target.audioUrl,
-                                audioHeaders = target.audioHeaders,
-                                sourceUrl = target.sourceUrl ?: entry.sourceUrl,
-                                subtitles = entry.subtitles.filter { !VideoPlayback.isRemote(it.uri) } + target.subtitles,
-                                streamQualities = target.qualities,
-                                streamQualityHeight = if (target.qualities.isEmpty()) 0 else entry.streamQualityHeight,
-                                streamAutoHeight = target.autoHeight,
-                            )
-                        }
-                        releasePlayer()
-                        openInternal(
-                            entries = updated,
-                            start = index,
-                            startPosition = position,
-                            preferSoftware = false,
-                            startPlaying = startPlaying,
-                            keepSubtitleSelection = true,
-                        )
-                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                        throw cancelled
-                    } catch (failure: Exception) {
-                        AppLog.error(LogCategory.PLAYER, "Tautan streaming gagal diperbarui.", failure)
-                        if (_state.value.active) _state.value = _state.value.copy(
-                            playing = false,
-                            buffering = false,
-                            ready = false,
-                            error = "Tautan video kedaluwarsa dan gagal diperbarui. Coba putar lagi.",
-                        )
-                    }
+            if (entry?.sourceUrl != null && isExpiredLink(error)) {
+                if (VideoPlayback.canRefreshStreamLink(linkRefreshCount)) {
+                    refreshStreamLink(entry, index, position, player?.playWhenReady ?: current.playing)
+                    return
                 }
-                return
+                AppLog.warn(LogCategory.PLAYER, "Tautan streaming masih ditolak setelah ${linkRefreshCount} percobaan.")
             }
             // Codec yang tidak didukung GPU dicoba sekali lagi dengan FFmpeg/dav1d sebagai
             // dekoder utama. Bila build software juga gagal, error akhir tetap ditampilkan.
@@ -451,7 +399,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         val startPosition = if (VideoPlayback.shouldResume(saved, 0)) saved ?: 0 else 0
         softwareFallbackUsed = false
         stallRecoveries = 0
-        linkRefreshUsed = false
+        linkRefreshCount = 0
         openInternal(
             entries.map(::withStoredSubtitles),
             start,
@@ -744,6 +692,77 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    /**
+     * Ambil tautan streaming baru dari halaman asal, lalu buka ulang di posisi yang sama.
+     * Penghitung [linkRefreshCount] membatasi percobaan otomatis agar tautan yang terus ditolak
+     * tidak berputar tanpa akhir; percobaan manual [retry] memakai anggaran baru.
+     */
+    private fun refreshStreamLink(entry: VideoEntry, index: Int, position: Long, startPlaying: Boolean) {
+        val sourceUrl = entry.sourceUrl ?: return
+        linkRefreshCount += 1
+        fallbackJob?.cancel()
+        bufferingSince = 0L
+        _state.value = _state.value.copy(
+            playing = false,
+            buffering = true,
+            ready = false,
+            positionMs = position,
+            error = null,
+        )
+        val version = playerVersion
+        fallbackJob = viewModelScope.launch {
+            try {
+                AppLog.info(
+                    LogCategory.PLAYER,
+                    "Tautan streaming kedaluwarsa; memperbarui dari sumber (percobaan $linkRefreshCount).",
+                )
+                val target = Engine.streamTarget(
+                    getApplication(),
+                    sourceUrl,
+                    "stream-refresh-${System.currentTimeMillis()}",
+                    bypassCache = true,
+                    qualityHeight = entry.streamQualityHeight,
+                )
+                val latest = _state.value
+                if (!latest.active || version != playerVersion) return@launch
+                val latestEntry = latest.entries.getOrNull(index) ?: return@launch
+                if (latestEntry.sourceUrl != sourceUrl) return@launch
+                val updated = latest.entries.toMutableList().also { list ->
+                    list[index] = latestEntry.copy(
+                        uri = target.url,
+                        headers = target.headers,
+                        audioUri = target.audioUrl,
+                        audioHeaders = target.audioHeaders,
+                        sourceUrl = target.sourceUrl ?: latestEntry.sourceUrl,
+                        subtitles = latestEntry.subtitles.filter { !VideoPlayback.isRemote(it.uri) } + target.subtitles,
+                        streamQualities = target.qualities,
+                        streamQualityHeight = if (target.qualities.isEmpty()) 0 else latestEntry.streamQualityHeight,
+                        streamAutoHeight = target.autoHeight,
+                    )
+                }
+                releasePlayer()
+                openInternal(
+                    entries = updated,
+                    start = index.coerceIn(updated.indices),
+                    startPosition = position,
+                    preferSoftware = false,
+                    startPlaying = startPlaying,
+                    keepSubtitleSelection = true,
+                )
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                AppLog.error(LogCategory.PLAYER, "Tautan streaming gagal diperbarui.", failure)
+                if (_state.value.active) _state.value = _state.value.copy(
+                    playing = false,
+                    buffering = false,
+                    ready = false,
+                    error = "Tautan video kedaluwarsa dan gagal diperbarui. Coba putar lagi.",
+                )
+            }
+        }
+    }
+
     fun retry() {
         val current = _state.value
         if (current.entries.isEmpty()) return
@@ -754,6 +773,15 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         stalledBufferedMs = exo?.bufferedPosition?.coerceAtLeast(0) ?: 0L
         stalledBufferedAt = SystemClock.elapsedRealtime()
         val target = VideoPlayback.reopenPosition(current.positionMs, exo?.currentPosition ?: 0)
+        val index = current.index.coerceIn(current.entries.indices)
+        val entry = current.entries[index]
+        // Tautan streaming sementara bisa sudah kedaluwarsa: "Coba lagi" harus mengambil
+        // tautan baru, bukan mengulang URL lama yang sudah ditolak.
+        if (entry.sourceUrl != null && isRemoteEntry(entry)) {
+            linkRefreshCount = 0
+            refreshStreamLink(entry, index, target, exo?.playWhenReady ?: current.playing)
+            return
+        }
         // Jika fallback software otomatis sudah gagal, mengulang renderer yang sama hanya akan
         // menghasilkan error yang sama. Buat pemutar baru dengan jalur AUTO (hardware dulu).
         if (VideoPlayback.needsDecoderRestart(hasPlayer = exo != null, softwareFallbackUsed = softwareFallbackUsed)) {
@@ -1017,7 +1045,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         }
         val position = VideoPlayback.reopenPosition(current.positionMs, player?.currentPosition ?: 0)
         val startPlaying = player?.playWhenReady ?: current.playing
-        linkRefreshUsed = false
+        linkRefreshCount = 0
         releasePlayer()
         openInternal(
             entries = updated,
@@ -1139,7 +1167,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         bufferingSince = 0L
         playingSince = 0L
         stallRecoveries = 0
-        linkRefreshUsed = false
+        linkRefreshCount = 0
         finishStreamMetrics()
         _state.value = preferencesState()
     }
@@ -1383,6 +1411,11 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                 stallRecoveries = 0
                 AppLog.info(LogCategory.PLAYER, "Pemutaran video pulih setelah macet.")
             }
+            // Pemutaran yang sudah stabil membuktikan tautan baru berlaku; episode tautan
+            // kedaluwarsa berikutnya (mis. setelah menonton lama) boleh menyegarkan lagi.
+            if (linkRefreshCount > 0 && now - playingSince >= VideoPlayback.STALL_STEADY_PLAY_MS) {
+                linkRefreshCount = 0
+            }
         } else {
             playingSince = 0L
         }
@@ -1590,6 +1623,9 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private fun playbackError(error: PlaybackException): String {
+        if (isExpiredLink(error)) {
+            return "Tautan video kedaluwarsa atau ditolak sumber. Tekan Coba lagi untuk memuat tautan baru."
+        }
         // MediaStore pada Android 10-11 melempar IllegalArgumentException("Failed to determine if … is
         // child of …") ketika berkasnya sudah dihapus, dan ExoPlayer membungkusnya sebagai
         // ERROR_CODE_IO_UNSPECIFIED. Pesan generik menyembunyikan penyebab yang sebenarnya.
