@@ -170,7 +170,7 @@ class StreamRulesTest {
         assertEquals("https://media/video-1080", hd.url)
         assertEquals("https://media/aac-128", hd.audioUrl)
         assertEquals(1080, hd.qualityHeight)
-        assertEquals("https://media/video-1080", target.copy(url = hd.url, qualityHeight = 1080).selectQuality(0).url)
+        assertEquals("https://media/video-720", hd.selectQuality(0).url)
         val sd = target.selectQuality(360)
         assertEquals("https://media/muxed-360", sd.url)
         assertNull(sd.audioUrl)

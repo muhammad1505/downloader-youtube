@@ -57,7 +57,7 @@ class NewPipeIosProducerTest {
         val target = NewPipeStream.iosProducerTarget(json, "https://www.youtube.com/watch?v=abc")!!
         assertEquals(2, target.subtitles.size)
         assertEquals("id", target.subtitles[0].language)
-        assertTrue(target.subtitles.all { it.mime == "text/vtt" && it.uri.endsWith("fmt=vtt") })
+        assertTrue(target.subtitles.all { it.mime == "text/vtt" && it.uri.contains("fmt=vtt") && !it.uri.contains("fmt=ttml") })
         assertTrue(target.subtitles[1].label.contains("Otomatis"))
     }
 

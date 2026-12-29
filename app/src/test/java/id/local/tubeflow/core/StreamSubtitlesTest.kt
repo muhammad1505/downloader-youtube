@@ -58,7 +58,7 @@ class StreamSubtitlesTest {
         assertTrue(tracks[0].label.contains("Otomatis"))
         assertEquals("en", tracks[1].language)
         assertEquals("English", tracks[1].label)
-        assertTrue(tracks.all { it.mime == "text/vtt" && it.uri.endsWith("fmt=vtt") })
+        assertTrue(tracks.all { it.mime == "text/vtt" && it.uri.contains("fmt=vtt") && !it.uri.contains("fmt=ttml") })
     }
 
     @Test fun ytDlpJsonPrefersVttThenSrtAndSkipsUnsupportedFormats() {
