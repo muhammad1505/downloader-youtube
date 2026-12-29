@@ -7,7 +7,6 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import java.io.File
 import java.io.FileNotFoundException
@@ -55,10 +54,17 @@ internal object MediaAvailability {
             return if (File(path).exists()) State.PRESENT else State.MISSING
         }
         val granted = if (uri.authority == "media") {
-            val permission = if (Build.VERSION.SDK_INT >= 33) {
-                if (kind == "AUDIO") android.Manifest.permission.READ_MEDIA_AUDIO else android.Manifest.permission.READ_MEDIA_VIDEO
-            } else android.Manifest.permission.READ_EXTERNAL_STORAGE
-            val broadRead = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+            val broadRead = when (kind.ifBlank {
+                when (uri.pathSegments.getOrNull(1)) {
+                    "audio" -> "AUDIO"
+                    "video" -> "VIDEO"
+                    else -> ""
+                }
+            }) {
+                "AUDIO" -> MediaPermissions.hasAudioRead(context)
+                "VIDEO" -> MediaPermissions.hasFullVideoRead(context)
+                else -> MediaPermissions.hasFullRead(context)
+            }
             // Downloads owned by another installation may be hidden even with media permission.
             val downloads = uri.pathSegments.getOrNull(1) == "downloads"
             broadRead && (!downloads || Build.VERSION.SDK_INT == 29 && Environment.isExternalStorageLegacy()) ||

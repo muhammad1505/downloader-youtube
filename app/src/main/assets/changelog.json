@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 126,
+  "versionName": "1.1.111",
+  "highlights": [
+   "Setelah data aplikasi dihapus, audio dan video di Download/TubeFlow kembali terbaca lewat izin media Android 13.",
+   "Pemindaian membaca koleksi Audio dan Video lebih dulu, lalu folder Downloads, tanpa menduplikasi berkas yang sama.",
+   "Folder hanya dianggap selesai dipindai bila izin baca penuh dan semua kueri berhasil, agar berkas tidak keliru dihapus."
+  ]
+ },
+ {
   "versionCode": 125,
   "versionName": "1.1.110",
   "highlights": [

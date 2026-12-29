@@ -236,8 +236,9 @@ class MediaLibraryViewModel(app: Application) : AndroidViewModel(app) {
     /** Cukup izin untuk membaca seluruh isi folder: tree pilihan atau grant default Download/TubeFlow. */
     fun hasFolderAccess(): Boolean = SettingsStore.collectionFolders.isNotEmpty() || SettingsStore.storageTree != null ||
         StorageFolderAccess.defaultTree(getApplication(), SettingsStore.storageFolder) != null
-    /** Izin baca media membuat query MediaStore melihat file lama milik versi/SAF lain tanpa grant SAF. */
-    fun hasReadPermission(): Boolean = MediaPermissions.hasFullRead(getApplication())
+    /** Izin audio atau video cukup untuk memindai koleksi terkait; cakupan folder tetap butuh izin penuh. */
+    fun hasReadPermission(): Boolean = MediaPermissions.hasAudioRead(getApplication()) ||
+        MediaPermissions.hasVideoRead(getApplication())
     /** Android 14+ dapat memberi izin visual sebagian; media terpilih tetap layak dipindai. */
     fun hasPartialVisualAccess(): Boolean = MediaPermissions.hasPartialVisualAccess(getApplication())
     /** Pemulihan otomatis: saat koleksi kosong (biasanya setelah data aplikasi dihapus), pindai sendiri tanpa memilih folder. */

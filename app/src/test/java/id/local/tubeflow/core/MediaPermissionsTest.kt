@@ -39,4 +39,41 @@ class MediaPermissionsTest {
         assertEquals(MediaPermissions.VisualAccess.NONE, MediaPermissions.visualAccess(34, videoGranted = false, selectedGranted = false))
         assertEquals(MediaPermissions.VisualAccess.FULL, MediaPermissions.visualAccess(33, videoGranted = true, selectedGranted = true))
     }
+
+    @Test
+    fun audioCollectionRequiresAudioPermissionFromAndroid13() {
+        assertTrue(MediaPermissions.canQueryAudio(33, audioGranted = true, legacyReadGranted = false))
+        assertTrue(MediaPermissions.canQueryAudio(34, audioGranted = true, legacyReadGranted = false))
+        assertFalse(MediaPermissions.canQueryAudio(33, audioGranted = false, legacyReadGranted = true))
+        assertTrue(MediaPermissions.canQueryAudio(32, audioGranted = false, legacyReadGranted = true))
+        assertFalse(MediaPermissions.canQueryAudio(29, audioGranted = false, legacyReadGranted = false))
+    }
+
+    @Test
+    fun videoCollectionAllowsSelectedAccessOnlyOnAndroid14() {
+        assertTrue(MediaPermissions.canQueryVideo(34, videoGranted = false, selectedGranted = true, legacyReadGranted = false))
+        assertTrue(MediaPermissions.canQueryVideo(34, videoGranted = true, selectedGranted = false, legacyReadGranted = false))
+        assertFalse(MediaPermissions.canQueryVideo(33, videoGranted = false, selectedGranted = true, legacyReadGranted = false))
+        assertTrue(MediaPermissions.canQueryVideo(33, videoGranted = true, selectedGranted = false, legacyReadGranted = false))
+        assertTrue(MediaPermissions.canQueryVideo(29, videoGranted = false, selectedGranted = false, legacyReadGranted = true))
+        assertFalse(MediaPermissions.canQueryVideo(32, videoGranted = false, selectedGranted = false, legacyReadGranted = false))
+    }
+
+    @Test
+    fun fullVideoReadRejectsPartialVisualAccessOnAndroid14() {
+        assertTrue(MediaPermissions.canReadAllVideo(34, videoGranted = true, legacyReadGranted = false))
+        assertFalse(MediaPermissions.canReadAllVideo(34, videoGranted = false, legacyReadGranted = true))
+        assertTrue(MediaPermissions.canReadAllVideo(33, videoGranted = true, legacyReadGranted = false))
+        assertTrue(MediaPermissions.canReadAllVideo(32, videoGranted = false, legacyReadGranted = true))
+        assertFalse(MediaPermissions.canReadAllVideo(29, videoGranted = false, legacyReadGranted = false))
+    }
+
+    @Test
+    fun fullMediaReadRequiresBothGrantsFromAndroid13AndLegacyBelow() {
+        assertTrue(MediaPermissions.canReadAllMedia(34, audioGranted = true, videoGranted = true, legacyReadGranted = false))
+        assertFalse(MediaPermissions.canReadAllMedia(34, audioGranted = true, videoGranted = false, legacyReadGranted = true))
+        assertFalse(MediaPermissions.canReadAllMedia(33, audioGranted = false, videoGranted = true, legacyReadGranted = false))
+        assertTrue(MediaPermissions.canReadAllMedia(32, audioGranted = false, videoGranted = false, legacyReadGranted = true))
+        assertFalse(MediaPermissions.canReadAllMedia(29, audioGranted = false, videoGranted = false, legacyReadGranted = false))
+    }
 }

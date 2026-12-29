@@ -27,6 +27,20 @@ import java.security.MessageDigest
 /** Ringkasan pindai: diperiksa, gagal dibaca, baris yang terlihat, dan sumber yang tidak dapat diakses. */
 data class ScanSummary(val checked: Int, val failed: Int, val discovered: Int, val unreadableSources: Int = 0)
 
+/** Aturan murni cakupan kueri MediaStore pada pemindaian katalog. */
+internal object MediaScanPolicy {
+    /**
+     * Folder hasil MediaStore hanya boleh dianggap selesai dipindai bila izin baca penuh dan semua
+     * kueri berhasil. Tanpa itu, baris yang tersembunyi karena izin/owner tidak boleh dicap hilang.
+     */
+    fun scannedStoreFolders(
+        fullRead: Boolean,
+        queriesOk: Boolean,
+        defaultFolder: String,
+        observed: Set<String>,
+    ): Set<String> = if (fullRead && queriesOk) observed + defaultFolder else emptySet()
+}
+
 /** Tag katalog yang diminta pengguna; nama tampilan diverifikasi ulang sebelum ditulis. */
 data class TagUpdate(val uri: String, val displayName: String, val title: String, val artist: String)
 
@@ -561,30 +575,10 @@ class MediaRepository(private val context: Context) {
                 rows += Triple(uri, name, folder)
             }
         }
-        // Dua sumber digabung: MediaStore (perlu izin baca untuk file lama milik versi/SAF lain) dan
-        // grant SAF bila ada. Beberapa perangkat tetap menyembunyikan baris MediaStore owner-kosong
-        // meski izin baca diberikan, jadi jalur dokumen tidak boleh saling meniadakan.
-        var storeError: Exception? = null
-        try {
-            val folder = "Download/${SettingsStore.storageFolder}/"
-            val escaped = folder.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            resolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.RELATIVE_PATH),
-                "(${MediaStore.Downloads.RELATIVE_PATH} = ? OR ${MediaStore.Downloads.RELATIVE_PATH} LIKE ? ESCAPE '\\') AND ${MediaStore.Downloads.IS_PENDING} = 0",
-                arrayOf(folder, "$escaped%"), null)?.use { c ->
-                // Query berhasil membuktikan folder ini terbaca meski hasilnya kosong.
-                scannedFolders += folder.trimEnd('/')
-                while (c.moveToNext()) {
-                    // Kueri ini membaca seluruh subfolder sekaligus, jadi setiap folder hasilnya
-                    // sudah selesai dipindai dan baris lama di dalamnya layak diperiksa.
-                    val rowFolder = c.getString(2).orEmpty().trimEnd('/')
-                    if (rowFolder.isNotBlank()) scannedFolders += rowFolder
-                    add(ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)).toString(), c.getString(1), rowFolder)
-                }
-            } ?: throw FileNotFoundException("Folder belum dapat dibaca.")
-        } catch (error: Exception) { storeError = error; unreadableSources++ }
         // Sumber SAF: folder bawaan (bila pernah diberi grant), folder output pilihan, lalu folder
         // koleksi tambahan. Hanya folder terdaftar yang dipindai; tidak ada pemindaian seluruh perangkat.
+        // SAF dipindai lebih dulu supaya URI dokumen dengan izin tulis tetap dipakai untuk rename/hapus
+        // saat folder yang sama juga terlihat lewat MediaStore.
         val defaultTree = StorageFolderAccess.defaultTree(context, SettingsStore.storageFolder)?.toString()
         val sources = CollectionFolders.sources(
             defaultTree = defaultTree,
@@ -621,6 +615,43 @@ class MediaRepository(private val context: Context) {
                 if (treeError == null) treeError = error
             }
         }
+        // Tiga sumber MediaStore melengkapi folder tanpa grant SAF. Di Android 13+, koleksi Downloads
+        // menyaring baris milik paket lain/owner kosong, sedangkan koleksi Audio/Video lolos dari
+        // saringan itu dengan izin READ_MEDIA_*. Kueri Audio/Video dijalankan lebih dulu supaya URI
+        // koleksi media menang atas Downloads saat deduplikasi folder+nama.
+        var storeError: Exception? = null
+        var storeQueriesOk = true
+        val storeFolders = mutableSetOf<String>()
+        val folder = "Download/${SettingsStore.storageFolder}/"
+        val escaped = folder.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        fun queryCollection(collection: Uri, allowed: Boolean) {
+            if (!allowed) return
+            try {
+                resolver.query(collection,
+                    arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.RELATIVE_PATH),
+                    "(${MediaStore.MediaColumns.RELATIVE_PATH} = ? OR ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? ESCAPE '\\') AND ${MediaStore.MediaColumns.IS_PENDING} = 0",
+                    arrayOf(folder, "$escaped%"), null)?.use { c ->
+                    while (c.moveToNext()) {
+                        val rowFolder = c.getString(2).orEmpty().trimEnd('/')
+                        if (rowFolder.isNotBlank()) storeFolders += rowFolder
+                        add(ContentUris.withAppendedId(collection, c.getLong(0)).toString(), c.getString(1), rowFolder)
+                    }
+                } ?: throw FileNotFoundException("Folder belum dapat dibaca.")
+            } catch (error: Exception) {
+                storeQueriesOk = false
+                if (storeError == null) storeError = error
+            }
+        }
+        queryCollection(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, MediaPermissions.hasAudioRead(context))
+        queryCollection(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, MediaPermissions.hasVideoRead(context))
+        queryCollection(MediaStore.Downloads.EXTERNAL_CONTENT_URI, true)
+        if (!storeQueriesOk) unreadableSources++
+        scannedFolders += MediaScanPolicy.scannedStoreFolders(
+            fullRead = MediaPermissions.hasFullRead(context),
+            queriesOk = storeQueriesOk,
+            defaultFolder = folder.trimEnd('/'),
+            observed = storeFolders,
+        )
         if (rows.isEmpty() && (treeError != null || storeError != null)) throw (treeError ?: storeError!!)
         val jobs = database.downloads().observe().let { flow -> flow.first() }
         val jobsByUri = jobs.filter { it.state == JobState.COMPLETED && it.outputUri != null }.associateBy { canonical(it.outputUri!!) }
