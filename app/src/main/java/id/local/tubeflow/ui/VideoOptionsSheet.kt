@@ -230,6 +230,7 @@ internal fun VideoOptionsSheet(
                         VideoSheet.SPEED -> "Kecepatan putar"
                         VideoSheet.SUBTITLES -> "Subtitle"
                         VideoSheet.AUDIO -> "Track audio"
+                        VideoSheet.QUALITY -> "Kualitas video"
                         VideoSheet.DISPLAY -> "Tampilan"
                         VideoSheet.EFFECTS -> "Suara & gambar"
                         VideoSheet.DECODER -> "Dekoder video"
@@ -371,6 +372,26 @@ internal fun VideoOptionsSheet(
                         ) { Text("Kembalikan ke 0", color = PlayerContent) }
                     }
                     SheetHint("Positif membuat subtitle lebih lambat, negatif lebih cepat. Berlaku untuk subtitle sidecar maupun track di dalam video.")
+                }
+                VideoSheet.QUALITY -> {
+                    SheetSection("Resolusi streaming")
+                    if (state.streamQualities.isEmpty()) {
+                        SheetHint("Pilihan resolusi hanya tersedia untuk video streaming yang menyediakan beberapa mutu.")
+                    } else {
+                        SheetChoice(
+                            label = if (state.streamAutoHeight > 0) "Otomatis (${state.streamAutoHeight}p)" else "Otomatis",
+                            selected = state.streamQualityHeight == 0,
+                            onClick = { video.setStreamQuality(0); onDismiss() },
+                        )
+                        state.streamQualities.forEach { variant ->
+                            SheetChoice(
+                                label = "${variant.height}p",
+                                selected = state.streamQualityHeight == variant.height,
+                                onClick = { video.setStreamQuality(variant.height); onDismiss() },
+                            )
+                        }
+                        SheetHint("Otomatis memilih hingga 720p agar hemat data. Resolusi lebih tinggi memakai data dan memori lebih besar; pemutaran dilanjutkan dari posisi yang sama.")
+                    }
                 }
                 VideoSheet.AUDIO -> {
                     SheetChoice(
@@ -564,6 +585,14 @@ internal fun VideoOptionsSheet(
                     SheetChoice("Kecepatan · ${VideoPlayback.speedLabel(state.speed)}", false) { onOpen(VideoSheet.SPEED) }
                     SheetChoice("Subtitle · $subtitleLabel", false) { onOpen(VideoSheet.SUBTITLES) }
                     SheetChoice("Track audio · $audioLabel", false) { onOpen(VideoSheet.AUDIO) }
+                    if (state.streamQualities.isNotEmpty()) {
+                        val qualityLabel = when {
+                            state.streamQualityHeight > 0 -> "${state.streamQualityHeight}p"
+                            state.streamAutoHeight > 0 -> "Otomatis (${state.streamAutoHeight}p)"
+                            else -> "Otomatis"
+                        }
+                        SheetChoice("Kualitas · $qualityLabel", false) { onOpen(VideoSheet.QUALITY) }
+                    }
                     SheetSection("Gambar & suara")
                     SheetChoice("Tampilan · ${state.aspect.label} · ${orientation.label}", false) { onOpen(VideoSheet.DISPLAY) }
                     SheetChoice("Equalizer & efek audio · ${state.equalizer.label} · ${state.audioEffect.label}", false) {

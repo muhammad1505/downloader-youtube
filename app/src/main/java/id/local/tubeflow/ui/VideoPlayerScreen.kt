@@ -197,7 +197,7 @@ internal fun playerAccent(): Color =
 internal fun playerSheet(): Color =
     if (LocalTransformersTheme.current) MaterialTheme.colorScheme.surfaceContainer else SheetBackground
 
-internal enum class VideoSheet { SPEED, SUBTITLES, AUDIO, DISPLAY, EFFECTS, DECODER, QUEUE, MORE }
+internal enum class VideoSheet { SPEED, SUBTITLES, AUDIO, QUALITY, DISPLAY, EFFECTS, DECODER, QUEUE, MORE }
 
 internal fun currentVideoBrightness(activity: Activity?): Float = VideoBrightnessPolicy.initial(
     activity?.window?.attributes?.screenBrightness ?: -1f,

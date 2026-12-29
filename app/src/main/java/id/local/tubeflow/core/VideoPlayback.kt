@@ -166,6 +166,12 @@ data class VideoEntry(
     val audioHeaders: Map<String, String> = emptyMap(),
     /** Halaman asal tautan streaming untuk memperbarui URL yang kedaluwarsa. */
     val sourceUrl: String? = null,
+    /** Pilihan resolusi yang tersedia saat streaming; kosong untuk berkas lokal. */
+    val streamQualities: List<StreamVariant> = emptyList(),
+    /** Tinggi yang diminta pengguna; 0 berarti pilihan otomatis (≤720p). */
+    val streamQualityHeight: Int = 0,
+    /** Tinggi hasil pilihan otomatis dari sumber, untuk label "Otomatis (…p)". */
+    val streamAutoHeight: Int = 0,
 ) {
     val displayTitle: String get() = title.trim().ifBlank { "Video" }
 }
@@ -511,10 +517,13 @@ object VideoPlayback {
 
     fun trackLabel(label: String?, language: String?, index: Int, kind: String): String {
         val languageName = languageName(language.orEmpty())
-        val parts = listOfNotNull(
-            label?.trim()?.takeIf { it.isNotBlank() },
-            languageName.takeIf { it.isNotBlank() },
-        ).distinctBy { it.lowercase(Locale.ROOT) }
+        val rawLabel = label?.trim().orEmpty()
+        val parts = when {
+            rawLabel.isBlank() -> listOfNotNull(languageName.takeIf { it.isNotBlank() })
+            languageName.isBlank() -> listOf(rawLabel)
+            rawLabel.contains(languageName, ignoreCase = true) -> listOf(rawLabel)
+            else -> listOf(rawLabel, languageName)
+        }
         return parts.joinToString(" · ").ifBlank { "$kind ${index + 1}" }
     }
 

@@ -35,7 +35,10 @@ sealed interface StreamPlan {
  *    cadangan terakhir. Null berarti pemanggil harus memakai jalur yt-dlp.
  */
 object StreamRules {
+    /** Batas pilihan otomatis agar hemat data dan aman untuk dekoder perangkat lama. */
     const val MAX_HEIGHT = 720
+    /** Batas atas pilihan manual resolusi yang ditawarkan ke pengguna. */
+    const val MAX_SELECTABLE_HEIGHT = 2160
 
     private val heightPattern = Regex("""(\d{2,4})p""", RegexOption.IGNORE_CASE)
 
@@ -94,6 +97,35 @@ object StreamRules {
             return StreamPlan.Direct(audio, null)
         }
         return hls?.let { StreamPlan.Hls(it) }
+    }
+
+    /**
+     * Semua pilihan resolusi video yang bisa dipilih manual, urut dari tertinggi. Satu tinggi
+     * memakai pasangan DASH (video + audio terbaik) bila lengkap, atau stream progresif bila
+     * tidak. Siaran langsung dan sumber audio saja tidak punya pilihan resolusi.
+     */
+    fun qualities(
+        videos: List<StreamOption>,
+        videoOnly: List<StreamOption>,
+        audios: List<StreamOption>,
+        live: Boolean,
+    ): List<StreamVariant> {
+        if (live) return emptyList()
+        val audio = bestAudio(audios.filter(::isHttps))
+        val heights = (videos + videoOnly)
+            .filter { isHttps(it) && it.height in 1..MAX_SELECTABLE_HEIGHT }
+            .map { it.height }
+            .distinct()
+            .sortedDescending()
+        return heights.mapNotNull { height ->
+            val dash = bestVideo(videoOnly.filter { isHttps(it) && it.height == height })
+            val muxed = bestVideo(videos.filter { isHttps(it) && it.height == height })
+            when {
+                dash != null && audio != null -> StreamVariant(height, dash.url, audio.url)
+                muxed != null -> StreamVariant(height, muxed.url, null)
+                else -> null
+            }
+        }
     }
 
     private fun bestVideo(options: List<StreamOption>): StreamOption? =

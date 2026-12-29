@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 127,
+  "versionName": "1.1.112",
+  "highlights": [
+   "Pilihan kualitas resolusi kini tersedia di pemutar untuk video streaming: Otomatis, 1080p, 720p, 480p, dan pilihan lain sesuai sumber.",
+   "Mengganti resolusi melanjutkan video dari posisi yang sama dan mempertahankan subtitle yang sedang dipilih.",
+   "Subtitle/CC bawaan video streaming, termasuk yang otomatis, muncul di daftar Subtitle dan bisa dipilih tanpa mengunduh."
+  ]
+ },
+ {
   "versionCode": 126,
   "versionName": "1.1.111",
   "highlights": [

@@ -52,6 +52,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         val selected: Boolean,
     )
 
+    private data class SubtitleChoice(val disabled: Boolean, val label: String, val language: String)
+
     data class State(
         val entries: List<VideoEntry> = emptyList(),
         val index: Int = 0,
@@ -70,6 +72,12 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         val audioTracks: List<VideoTrack> = emptyList(),
         val textTracks: List<VideoTrack> = emptyList(),
         val subtitlesDisabled: Boolean = true,
+        /** Pilihan resolusi streaming yang tersedia untuk video ini. */
+        val streamQualities: List<StreamVariant> = emptyList(),
+        /** Tinggi yang diminta pengguna; 0 berarti otomatis (≤720p). */
+        val streamQualityHeight: Int = 0,
+        /** Tinggi pilihan otomatis dari sumber untuk label "Otomatis (…p)". */
+        val streamAutoHeight: Int = 0,
         val subtitleSize: VideoSubtitleSize = VideoSubtitleSize.NORMAL,
         val subtitleStyle: VideoSubtitleStyle = VideoSubtitleStyle.OUTLINE,
         val subtitlePosition: VideoSubtitlePosition = VideoSubtitlePosition.BOTTOM,
@@ -137,6 +145,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private var autoplayCheckedSource: String? = null
     private val playedStreamUrls = mutableSetOf<String>()
     private var pendingSubtitleLabel: String? = null
+    /** Subtitle yang sedang dipilih dipertahankan saat pemutar dibuka ulang (ganti kualitas/dekoder). */
+    private var pendingSubtitleChoice: SubtitleChoice? = null
 
     /** Bahasa subtitle unduhan pada video yang sedang dibuka, untuk pemilihan otomatis. */
     private var pendingSubtitleLanguages: List<String> = emptyList()
@@ -256,6 +266,12 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                 ended = false,
             )
             _state.value.entries.getOrNull(index)?.let {
+                _state.value = _state.value.copy(
+                    streamQualities = it.streamQualities,
+                    streamQualityHeight = it.streamQualityHeight,
+                    streamAutoHeight = it.streamAutoHeight,
+                )
+                pendingSubtitleChoice = null
                 rememberLast(it)
                 prepareSubtitleSelection(it)
             }
@@ -333,6 +349,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                             entry.sourceUrl,
                             "stream-refresh-${System.currentTimeMillis()}",
                             bypassCache = true,
+                            qualityHeight = entry.streamQualityHeight,
                         )
                         if (!_state.value.active) return@launch
                         val updated = entries.toMutableList().also { list ->
@@ -342,6 +359,10 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                                 audioUri = target.audioUrl,
                                 audioHeaders = target.audioHeaders,
                                 sourceUrl = target.sourceUrl ?: entry.sourceUrl,
+                                subtitles = entry.subtitles.filter { !VideoPlayback.isRemote(it.uri) } + target.subtitles,
+                                streamQualities = target.qualities,
+                                streamQualityHeight = if (target.qualities.isEmpty()) 0 else entry.streamQualityHeight,
+                                streamAutoHeight = target.autoHeight,
                             )
                         }
                         releasePlayer()
@@ -351,6 +372,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                             startPosition = position,
                             preferSoftware = false,
                             startPlaying = startPlaying,
+                            keepSubtitleSelection = true,
                         )
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled
@@ -479,14 +501,28 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             val entries = latest.entries.toMutableList()
             entries[current.index] = entry.copy(subtitles = subtitles)
             _state.value = latest.copy(entries = entries)
-            reopenAtCurrent(forceSoftware = false)
+            reopenAtCurrent(forceSoftware = false, keepSubtitleSelection = false)
         }
     }
 
-    /** Video dengan subtitle unduhan memilih track otomatis; video tanpa subtitle tetap nonaktif. */
+    /**
+     * Video dengan subtitle unduhan memilih track otomatis; subtitle streaming bawaan sumber
+     * tetap tersedia di daftar tetapi nonaktif sampai dipilih pengguna.
+     */
     private fun prepareSubtitleSelection(entry: VideoEntry) {
-        pendingSubtitleLanguages = entry.subtitles.map { it.language }.filter { it.isNotBlank() }
-        pendingSubtitleSelection = entry.subtitles.isNotEmpty()
+        val sidecars = entry.subtitles.filter { !VideoPlayback.isRemote(it.uri) }
+        pendingSubtitleLanguages = sidecars.map { it.language }.filter { it.isNotBlank() }
+        pendingSubtitleSelection = sidecars.isNotEmpty()
+    }
+
+    private fun subtitleChoiceSnapshot(): SubtitleChoice {
+        val current = _state.value
+        val selected = current.textTracks.firstOrNull { it.selected }
+        return SubtitleChoice(
+            disabled = current.subtitlesDisabled,
+            label = selected?.label.orEmpty(),
+            language = selected?.language.orEmpty(),
+        )
     }
 
     /** Bahasa perangkat, termasuk bahasa aplikasi bila pengguna mengaturnya per aplikasi. */
@@ -527,7 +563,9 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
          * dekoder, atau penyesuaian ukuran permukaan tidak boleh mengaku "dilanjutkan".
          */
         resumeFromMs: Long = 0,
+        keepSubtitleSelection: Boolean = false,
     ) {
+        val preservedSubtitle = if (keepSubtitleSelection) subtitleChoiceSnapshot() else null
         val preferences = preferencesState()
         playerVersion += 1
         _state.value = preferences.copy(
@@ -538,6 +576,9 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             buffering = true,
             resumeFromMs = resumeFromMs,
             playerVersion = playerVersion,
+            streamQualities = entries[start].streamQualities,
+            streamQualityHeight = entries[start].streamQualityHeight,
+            streamAutoHeight = entries[start].streamAutoHeight,
         )
         // Setiap sesi baru mulai menghitung dari awal, termasuk sesi hasil pemulihan macet.
         bufferingSince = SystemClock.elapsedRealtime()
@@ -550,6 +591,13 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         lastPositionMs = startPosition
         lastDurationMs = 0
         prepareSubtitleSelection(entries[start])
+        if (preservedSubtitle != null) {
+            pendingSubtitleSelection = false
+            pendingSubtitleLabel = null
+            pendingSubtitleChoice = preservedSubtitle
+        } else {
+            pendingSubtitleChoice = null
+        }
         try {
             // ON memakai dekoder perangkat lebih dulu dan FFmpeg/dav1d saat format tidak
             // didukung. PREFER memaksa jalur software setelah dekoder perangkat gagal init.
@@ -945,6 +993,43 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         _state.value = _state.value.copy(subtitleBackground = value)
     }
 
+    /** Mengganti resolusi video streaming tanpa menutup pemutar; posisi dan subtitle dipertahankan. */
+    fun setStreamQuality(height: Int) {
+        val current = _state.value
+        val entry = current.entry ?: return
+        val requested = height.takeIf { it > 0 } ?: 0
+        val variant = if (requested > 0) {
+            entry.streamQualities.firstOrNull { it.height == requested }
+        } else {
+            entry.streamQualities.firstOrNull { it.height == entry.streamAutoHeight }
+                ?: entry.streamQualities.maxByOrNull { it.height }
+        } ?: return
+        val updatedEntry = entry.copy(
+            uri = variant.url,
+            audioUri = variant.audioUrl,
+            audioHeaders = if (variant.audioUrl != null) entry.headers else emptyMap(),
+            streamQualityHeight = requested,
+        )
+        val updated = current.entries.toMutableList().also { it[current.index] = updatedEntry }
+        if (entry.uri == variant.url && entry.audioUri == variant.audioUrl) {
+            _state.value = current.copy(entries = updated, streamQualityHeight = requested)
+            return
+        }
+        val position = VideoPlayback.reopenPosition(current.positionMs, player?.currentPosition ?: 0)
+        val startPlaying = player?.playWhenReady ?: current.playing
+        linkRefreshUsed = false
+        releasePlayer()
+        openInternal(
+            entries = updated,
+            start = current.index.coerceIn(updated.indices),
+            startPosition = position,
+            preferSoftware = current.decoderMode == VideoDecoderMode.SOFTWARE || softwareFallbackUsed,
+            startPlaying = startPlaying,
+            keepSubtitleSelection = true,
+        )
+        AppLog.info(LogCategory.PLAYER, "Kualitas streaming diatur ke ${variant.height}p.")
+    }
+
     /** Menggeser sampel subtitle memerlukan flush decoder; seek ke posisi yang sama memicunya. */
     fun setSubtitleDelay(valueMs: Int) {
         val value = VideoPlayback.adjustSubtitleDelay(valueMs, 0)
@@ -1119,10 +1204,14 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         val entry = VideoEntry(
             uri = target.url,
             title = target.title,
+            subtitles = target.subtitles,
             headers = target.headers,
             audioUri = target.audioUrl,
             audioHeaders = target.audioHeaders,
             sourceUrl = target.sourceUrl,
+            streamQualities = target.qualities,
+            streamQualityHeight = 0,
+            streamAutoHeight = target.autoHeight,
         )
         releasePlayer()
         openInternal(
@@ -1180,7 +1269,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     /** Membuka ulang video yang sama pada posisi sekarang, dipakai saat mengganti dekoder/subtitle. */
-    private fun reopenAtCurrent(forceSoftware: Boolean) {
+    private fun reopenAtCurrent(forceSoftware: Boolean, keepSubtitleSelection: Boolean = true) {
         val current = _state.value
         if (current.entries.isEmpty()) return
         val index = (player?.currentMediaItemIndex ?: current.index).coerceIn(current.entries.indices)
@@ -1193,6 +1282,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             startPosition = position.coerceAtLeast(0),
             preferSoftware = forceSoftware || current.decoderMode == VideoDecoderMode.SOFTWARE || softwareFallbackUsed,
             startPlaying = startPlaying,
+            keepSubtitleSelection = keepSubtitleSelection,
         )
     }
 
@@ -1423,6 +1513,25 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             subtitlesDisabled = player?.trackSelectionParameters?.disabledTrackTypes
                 ?.contains(C.TRACK_TYPE_TEXT) == true,
         )
+        val keep = pendingSubtitleChoice
+        if (keep != null) {
+            if (keep.disabled) {
+                pendingSubtitleChoice = null
+                disableSubtitles()
+                return
+            }
+            if (text.isEmpty()) return
+            pendingSubtitleChoice = null
+            if (keep.label.isBlank()) {
+                automaticTracks(C.TRACK_TYPE_TEXT)
+                return
+            }
+            val match = text.firstOrNull { it.label == keep.label && it.language == keep.language }
+                ?: text.firstOrNull { it.label == keep.label }
+                ?: text.firstOrNull { it.language == keep.language && keep.language.isNotBlank() }
+            if (match != null) selectTrack(match) else automaticTracks(C.TRACK_TYPE_TEXT)
+            return
+        }
         if (pendingSubtitleSelection) {
             if (text.isEmpty()) return
             // Subtitle hasil unduhan langsung aktif; di antara pilihan yang ada, bahasa ponsel

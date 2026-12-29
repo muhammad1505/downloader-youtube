@@ -41,7 +41,7 @@ class SearchAndStreamFixesTest(unittest.TestCase):
         self.assertIn("bypassCache: Boolean = false", stream)
         self.assertIn("titleHint: String = \"\"", stream)
         self.assertIn("durationHintMs: Long = 0L", stream)
-        self.assertIn("if (!bypassCache) streamCache.get(trimmed)?.let { return it }", stream)
+        self.assertIn("if (!bypassCache) streamCache.get(trimmed)?.let { return it.selectQuality(qualityHeight) }", stream)
         self.assertIn("val fast = NewPipeStream.resolve(trimmed)", stream)
         self.assertLess(stream.index("streamCache.get(trimmed)"), stream.index("NewPipeStream.resolve(trimmed)"))
         self.assertLess(stream.index("NewPipeStream.resolve(trimmed)"), stream.index("initialize(context)"))

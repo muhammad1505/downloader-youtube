@@ -118,6 +118,66 @@ class StreamRulesTest {
         )
     }
 
+    @Test fun qualitiesListAllSelectableHeightsAndPreferDashPair() {
+        val qualities = StreamRules.qualities(
+            videos = listOf(video("https://media/muxed-360", 360)),
+            videoOnly = listOf(
+                video("https://media/video-2160-vp9", 2160, codec = "vp9", container = "webm"),
+                video("https://media/video-1080-vp9", 1080, codec = "vp9", container = "webm"),
+                video("https://media/video-1080-avc", 1080),
+                video("https://media/video-720", 720),
+            ),
+            audios = listOf(
+                audio("https://media/aac-128"),
+                audio("https://media/opus-160", codec = "opus", container = "webm", bitrateKbps = 160),
+            ),
+            live = false,
+        )
+        assertEquals(listOf(2160, 1080, 720, 360), qualities.map { it.height })
+        val q1080 = qualities.first { it.height == 1080 }
+        assertEquals("https://media/video-1080-avc", q1080.url)
+        assertEquals("https://media/aac-128", q1080.audioUrl)
+        val q360 = qualities.first { it.height == 360 }
+        assertEquals("https://media/muxed-360", q360.url)
+        assertNull(q360.audioUrl)
+    }
+
+    @Test fun liveAndAudioOnlySourcesHaveNoResolutionChoices() {
+        val muxed = listOf(video("https://media/muxed-360", 360))
+        assertTrue(StreamRules.qualities(muxed, emptyList(), emptyList(), live = true).isEmpty())
+        assertTrue(
+            StreamRules.qualities(emptyList(), emptyList(), listOf(audio("https://media/aac-128")), live = false).isEmpty()
+        )
+    }
+
+    @Test fun targetSelectQualityKeepsAutoAt720AndSwitchesTo1080() {
+        val target = StreamTarget(
+            url = "https://media/video-720",
+            headers = mapOf("User-Agent" to "TubeFlow"),
+            audioUrl = "https://media/aac-128",
+            audioHeaders = mapOf("User-Agent" to "TubeFlow"),
+            qualities = listOf(
+                StreamVariant(1080, "https://media/video-1080", "https://media/aac-128"),
+                StreamVariant(720, "https://media/video-720", "https://media/aac-128"),
+                StreamVariant(360, "https://media/muxed-360", null),
+            ),
+            qualityHeight = 720,
+            autoHeight = 720,
+        )
+        assertEquals("https://media/video-720", target.selectQuality(0).url)
+        assertEquals(720, target.selectQuality(0).qualityHeight)
+        val hd = target.selectQuality(1080)
+        assertEquals("https://media/video-1080", hd.url)
+        assertEquals("https://media/aac-128", hd.audioUrl)
+        assertEquals(1080, hd.qualityHeight)
+        assertEquals("https://media/video-1080", target.copy(url = hd.url, qualityHeight = 1080).selectQuality(0).url)
+        val sd = target.selectQuality(360)
+        assertEquals("https://media/muxed-360", sd.url)
+        assertNull(sd.audioUrl)
+        assertTrue(sd.audioHeaders.isEmpty())
+        assertEquals(target, target.selectQuality(9999))
+    }
+
     @Test fun hlsIsLastFallbackWhenNoDirectHttpsStreamExists() {
         val hls = StreamRules.choose(
             videos = emptyList(),

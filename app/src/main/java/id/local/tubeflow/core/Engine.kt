@@ -456,10 +456,10 @@ object Engine {
   * cookie login, jalur yt-dlp yang sudah ada dipakai sebagai cadangan. Pemutaran memakai sesi
   * pemutar sementara dan tidak menyentuh antrean unduhan maupun katalog.
   */
- suspend fun streamTarget(context: Context, url: String, id: String, bypassCache: Boolean = false, titleHint: String = "", durationHintMs: Long = 0L): StreamTarget {
+ suspend fun streamTarget(context: Context, url: String, id: String, bypassCache: Boolean = false, titleHint: String = "", durationHintMs: Long = 0L, qualityHeight: Int = 0): StreamTarget {
   require(Selection.validUrl(url)) { "Gunakan tautan video dari platform yang didukung." }
   val trimmed = url.trim()
-  if (!bypassCache) streamCache.get(trimmed)?.let { return it }
+  if (!bypassCache) streamCache.get(trimmed)?.let { return it.selectQuality(qualityHeight) }
   // Jalur cepat Java: tidak perlu menyalakan proses Python untuk platform yang didukung.
   val fast = NewPipeStream.resolve(trimmed)
   if (fast != null) {
@@ -468,7 +468,7 @@ object Engine {
     durationMs = if (fast.durationMs > 0L) fast.durationMs else durationHintMs.coerceAtLeast(0L),
    )
    streamCache.put(trimmed, target)
-   return target
+   return target.selectQuality(qualityHeight)
   }
   initialize(context)
   val cookies = cookieFile(context, url)
@@ -502,9 +502,10 @@ object Engine {
   val title = json.optString("title").ifBlank { "Video" }
   val durationMs = (json.optDouble("duration", 0.0) * 1000).toLong().coerceAtLeast(0L)
   val topHeaders = streamHeaders(json)
+  val subtitles = StreamSubtitles.fromYtDlpJson(json)
   val direct = json.optString("url")
   if (direct.startsWith("https://")) {
-   val target = StreamTarget(direct, topHeaders, title, durationMs, sourceUrl = trimmed)
+   val target = StreamTarget(direct, topHeaders, title, durationMs, sourceUrl = trimmed, subtitles = subtitles)
    streamCache.put(trimmed, target)
    return target
   }
@@ -526,6 +527,7 @@ object Engine {
     audioUrl = urlOf(audio),
     audioHeaders = topHeaders + streamHeaders(audio),
     sourceUrl = trimmed,
+    subtitles = subtitles,
    )
    streamCache.put(trimmed, target)
    return target
