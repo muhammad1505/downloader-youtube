@@ -1,10 +1,10 @@
 package id.local.tubeflow.core
 
-import com.grack.nanojson.JsonObject
-import com.grack.nanojson.JsonWriter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.NewPipe
@@ -17,7 +17,6 @@ import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.services.youtube.InnertubeClientRequestInfo
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
-import org.schabi.newpipe.extractor.utils.JsonUtils
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
@@ -194,17 +193,15 @@ object NewPipeStream {
                 "User-Agent" to listOf(IOS_PRODUCER_UA),
                 "X-Goog-Api-Format-Version" to listOf("2"),
             )
-            client.clientInfo.visitorData = YoutubeParsingHelper.getVisitorDataFromInnertube(
+            val visitorData = YoutubeParsingHelper.getVisitorDataFromInnertube(
                 client, localization, country, headers, YoutubeParsingHelper.YOUTUBEI_V1_URL, null, false,
             )
             val cpn = YoutubeParsingHelper.generateContentPlaybackNonce()
-            val builder = YoutubeParsingHelper.prepareJsonBuilder(localization, country, client, null)
-            builder.value("videoId", videoId).value("cpn", cpn).value("contentCheckOk", true).value("racyCheckOk", true)
-            val body = JsonWriter.string(builder.done()).toByteArray(Charsets.UTF_8)
+            val body = iosProducerBody(visitorData, videoId, cpn)
             val playerUrl = IOS_PRODUCER_PLAYER_URL +
                 YoutubeParsingHelper.generateTParameter() + "&id=" + videoId
             val response = NewPipe.getDownloader().postWithContentTypeJson(playerUrl, headers, body, localization)
-            val json = JsonUtils.toJsonObject(YoutubeParsingHelper.getValidJsonResponseBody(response))
+            val json = JSONObject(YoutubeParsingHelper.getValidJsonResponseBody(response))
             val target = iosProducerTarget(json, url)
             if (target == null) {
                 AppLog.info(LogCategory.ENGINE, "Klien IOS_PRODUCER tidak menemukan tautan; memakai mesin standar.")
@@ -224,37 +221,64 @@ object NewPipeStream {
         }
     }
 
+    private fun iosProducerBody(visitorData: String, videoId: String, cpn: String): ByteArray {
+        val client = JSONObject()
+            .put("clientName", "IOS_PRODUCER")
+            .put("clientVersion", "0.147.945")
+            .put("clientScreen", "WATCH")
+            .put("platform", "MOBILE")
+            .put("visitorData", visitorData)
+            .put("deviceMake", "Apple")
+            .put("deviceModel", "iPhone16,2")
+            .put("osName", "iPhone")
+            .put("osVersion", "18.3.2.22D82")
+            .put("hl", "id-ID")
+            .put("gl", "ID")
+            .put("utcOffsetMinutes", 0)
+        val context = JSONObject()
+            .put("client", client)
+            .put("request", JSONObject().put("internalExperimentFlags", JSONArray()).put("useSsl", true))
+            .put("user", JSONObject().put("lockedSafetyMode", false))
+        return JSONObject()
+            .put("context", context)
+            .put("videoId", videoId)
+            .put("cpn", cpn)
+            .put("contentCheckOk", true)
+            .put("racyCheckOk", true)
+            .toString()
+            .toByteArray(Charsets.UTF_8)
+    }
+
     /** Memetakan respons player IOS_PRODUCER ke [StreamTarget] dengan aturan [StreamRules]. */
-    internal fun iosProducerTarget(json: JsonObject, sourceUrl: String): StreamTarget? {
-        val playability = json.getObject("playabilityStatus") ?: return null
-        if (!playability.getString("status").orEmpty().equals("OK", ignoreCase = true)) return null
-        val details = json.getObject("videoDetails")
-        val streaming = json.getObject("streamingData") ?: return null
+    internal fun iosProducerTarget(json: JSONObject, sourceUrl: String): StreamTarget? {
+        val playability = json.optJSONObject("playabilityStatus") ?: return null
+        if (!playability.optString("status").equals("OK", ignoreCase = true)) return null
+        val details = json.optJSONObject("videoDetails")
+        val streaming = json.optJSONObject("streamingData") ?: return null
         val videos = mutableListOf<StreamOption>()
         val videoOnly = mutableListOf<StreamOption>()
         val audios = mutableListOf<StreamOption>()
-        if (streaming.has("formats")) {
-            val formats = streaming.getArray("formats")
-            for (index in 0 until formats.size) {
-                val item = formats.getObject(index) ?: continue
+        streaming.optJSONArray("formats")?.let { formats ->
+            for (index in 0 until formats.length()) {
+                val item = formats.optJSONObject(index) ?: continue
                 val option = item.streamOption(videoOnly = false) ?: continue
                 if (option.height > 0) videos += option else audios += option
             }
         }
-        if (streaming.has("adaptiveFormats")) {
-            val formats = streaming.getArray("adaptiveFormats")
-            for (index in 0 until formats.size) {
-                val item = formats.getObject(index) ?: continue
+        streaming.optJSONArray("adaptiveFormats")?.let { formats ->
+            for (index in 0 until formats.length()) {
+                val item = formats.optJSONObject(index) ?: continue
                 val option = item.streamOption(videoOnly = true) ?: continue
-                if (item.getString("mimeType").orEmpty().startsWith("video/")) videoOnly += option else audios += option
+                if (item.optString("mimeType").startsWith("video/")) videoOnly += option else audios += option
             }
         }
-        val hlsUrl = if (streaming.has("hlsManifestUrl")) streaming.getString("hlsManifestUrl").orEmpty() else ""
-        val live = details?.let { it.has("isLiveContent") && it.getBoolean("isLiveContent") } == true
+        val hlsUrl = streaming.optString("hlsManifestUrl")
+        val live = details?.optBoolean("isLiveContent", false) == true
         val plan = StreamRules.choose(videos, videoOnly, audios, hlsUrl, live) ?: return null
-        val title = details?.getString("title").orEmpty()
-        val durationMs = details?.getString("lengthSeconds").orEmpty().toLongOrNull()
-            ?.times(1000L)?.coerceAtLeast(0L) ?: 0L
+        val title = details?.optString("title").orEmpty()
+        val durationSeconds = details?.optString("lengthSeconds").orEmpty().toLongOrNull()
+            ?: details?.optLong("lengthSeconds", 0L) ?: 0L
+        val durationMs = durationSeconds.coerceAtLeast(0L) * 1000L
         val headers = mapOf("User-Agent" to USER_AGENT)
         return when (plan) {
             is StreamPlan.Hls -> StreamTarget(
@@ -276,16 +300,16 @@ object NewPipeStream {
         }
     }
 
-    private fun JsonObject.streamOption(videoOnly: Boolean): StreamOption? {
-        val mime = getString("mimeType").orEmpty()
-        val url = getString("url").orEmpty()
+    private fun JSONObject.streamOption(videoOnly: Boolean): StreamOption? {
+        val mime = optString("mimeType")
+        val url = optString("url")
         if (!url.startsWith("https://")) return null
         val container = mime.substringBefore(';').substringAfter('/', "").trim()
         val codec = codecOf(mime)
-        val bitrate = getInt("bitrate", 0).let { if (it > 0) it else getInt("averageBitrate", 0) } / 1000
+        val bitrate = optInt("bitrate", 0).let { if (it > 0) it else optInt("averageBitrate", 0) } / 1000
         return if (mime.startsWith("video/")) {
-            val height = getInt("height", 0).let {
-                if (it > 0) it else StreamRules.parseHeight(getString("qualityLabel").orEmpty())
+            val height = optInt("height", 0).let {
+                if (it > 0) it else StreamRules.parseHeight(optString("qualityLabel"))
             }
             StreamOption(
                 url = url,

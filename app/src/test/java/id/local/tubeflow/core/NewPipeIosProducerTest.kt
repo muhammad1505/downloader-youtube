@@ -1,13 +1,13 @@
 package id.local.tubeflow.core
 
-import com.grack.nanojson.JsonParser
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class NewPipeIosProducerTest {
-    private fun parse(raw: String) = JsonParser.object().from(raw)
+    private fun parse(raw: String) = JSONObject(raw)
 
     @Test fun iosProducerChooses720pH264AndAacAudio() {
         val json = parse(
