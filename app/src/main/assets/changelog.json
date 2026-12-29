@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 125,
+  "versionName": "1.1.110",
+  "highlights": [
+   "Setelah satu video dari pencarian selesai, rekomendasi berikutnya diputar otomatis tanpa kembali ke layar.",
+   "Rekomendasi disiapkan di latar saat video berjalan; video yang sudah diputar tidak diulang.",
+   "Bila daftar rekomendasi tidak tersedia, judul video dipakai untuk mencari video lain. Ulangi tetap menghormati pilihan pengguna."
+  ]
+ },
+ {
   "versionCode": 124,
   "versionName": "1.1.109",
   "highlights": [

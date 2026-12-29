@@ -52,6 +52,11 @@ object NewPipeStream {
     @Volatile
     private var initialized = false
 
+    private data class RelatedEntry(val items: List<VideoMetadata>, val storedAt: Long)
+    private const val RELATED_TTL_MS = 5 * 60 * 1000L
+    private val relatedLock = Any()
+    private val relatedCache = LinkedHashMap<String, RelatedEntry>(8, 0.75f, true)
+
     fun supports(url: String): Boolean {
         val host = runCatching { URI(url.trim()).host?.lowercase(Locale.ROOT) }.getOrNull() ?: return false
         return host in hosts
@@ -86,6 +91,9 @@ object NewPipeStream {
                     }
                     throw failure
                 }
+                val related = info.relatedItems.filterIsInstance<StreamInfoItem>()
+                    .mapNotNull { it.relatedMetadata() }
+                if (related.isNotEmpty()) cacheRelated(trimmed, related)
                 val live = info.streamType == StreamType.LIVE_STREAM ||
                     info.streamType == StreamType.AUDIO_LIVE_STREAM
                 val plan = StreamRules.choose(
@@ -339,6 +347,70 @@ object NewPipeStream {
         val valueStart = start + marker.length
         val end = mimeType.indexOf('"', valueStart)
         return if (end > valueStart) mimeType.substring(valueStart, end) else ""
+    }
+
+    /**
+     * Rekomendasi video untuk [url] (YouTube/YouTube Music). Daftar dari [resolve] dipakai ulang
+     * selama 5 menit agar ekstraktor tidak dipanggil dua kali. Null bila tidak ada daftar video.
+     */
+    suspend fun related(url: String): List<VideoMetadata>? {
+        val trimmed = url.trim()
+        if (!supports(trimmed)) return null
+        cachedRelated(trimmed)?.let { return it.takeIf { items -> items.isNotEmpty() } }
+        return withContext(Dispatchers.IO) {
+            try {
+                ensureInitialized()
+                val info = StreamInfo.getInfo(trimmed)
+                val items = info.relatedItems.filterIsInstance<StreamInfoItem>()
+                    .mapNotNull { it.relatedMetadata() }
+                if (items.isEmpty()) {
+                    null
+                } else {
+                    cacheRelated(trimmed, items)
+                    items
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                AppLog.info(
+                    LogCategory.ENGINE,
+                    "Rekomendasi NewPipe gagal (${failure.javaClass.simpleName}: ${failure.message.orEmpty().take(120)}).",
+                )
+                null
+            } catch (failure: LinkageError) {
+                null
+            }
+        }
+    }
+
+    private fun cacheRelated(url: String, items: List<VideoMetadata>) {
+        synchronized(relatedLock) {
+            relatedCache[url] = RelatedEntry(items, System.currentTimeMillis())
+            while (relatedCache.size > 8) {
+                val eldest = relatedCache.entries.iterator().next()
+                relatedCache.remove(eldest.key)
+            }
+        }
+    }
+
+    private fun cachedRelated(url: String): List<VideoMetadata>? {
+        synchronized(relatedLock) {
+            val entry = relatedCache[url] ?: return null
+            if (System.currentTimeMillis() - entry.storedAt > RELATED_TTL_MS) {
+                relatedCache.remove(url)
+                return null
+            }
+            return entry.items
+        }
+    }
+
+    private fun StreamInfoItem.relatedMetadata(): VideoMetadata? {
+        val platform = if (url.orEmpty().contains("music.youtube.com")) {
+            SearchPlatform.YOUTUBE_MUSIC
+        } else {
+            SearchPlatform.YOUTUBE
+        }
+        return metadata(platform)
     }
 
     private fun StreamInfoItem.metadata(platform: SearchPlatform): VideoMetadata? {

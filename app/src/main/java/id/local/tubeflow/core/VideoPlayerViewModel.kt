@@ -27,6 +27,7 @@ import androidx.media3.effect.HslAdjustment
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import java.net.URLEncoder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -129,6 +130,12 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private var playingSince = 0L
     private val attachmentChecked = mutableSetOf<String>()
     private var softwareFallbackUsed = false
+    /** Prefetch rekomendasi berikutnya untuk video tunggal yang diputar dari pencarian. */
+    private var autoplayJob: Job? = null
+    private var queuedNext: StreamTarget? = null
+    private var queuedNextSource: String? = null
+    private var autoplayCheckedSource: String? = null
+    private val playedStreamUrls = mutableSetOf<String>()
     private var pendingSubtitleLabel: String? = null
 
     /** Bahasa subtitle unduhan pada video yang sedang dibuka, untuk pemilihan otomatis. */
@@ -196,6 +203,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                 }
                 else -> current.copy(buffering = false, ready = false)
             }
+            if (playbackState == Player.STATE_ENDED) maybeAutoplayNext()
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
@@ -430,6 +438,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             // Mengembalikan posisi tersimpan berarti benar-benar lanjut tonton: chip muncul.
             resumeFromMs = startPosition,
         )
+        _state.value.entry?.let(::scheduleNextRecommendation)
     }
 
     /**
@@ -1030,6 +1039,12 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private fun closeInternal(savePosition: Boolean) {
         fallbackJob?.cancel()
         fallbackJob = null
+        autoplayJob?.cancel()
+        autoplayJob = null
+        queuedNext = null
+        queuedNextSource = null
+        autoplayCheckedSource = null
+        playedStreamUrls.clear()
         if (savePosition && player != null) saveNow()
         releasePlayer()
         currentUri = null
@@ -1042,6 +1057,81 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         linkRefreshUsed = false
         finishStreamMetrics()
         _state.value = preferencesState()
+    }
+
+    /**
+     * Menyiapkan rekomendasi berikutnya di latar saat satu video streaming diputar. Hasilnya
+     * dipakai saat video berakhir; bila masih dimuat, pemutar menunggu sampai siap.
+     */
+    private fun scheduleNextRecommendation(entry: VideoEntry) {
+        if (_state.value.entries.size != 1) return
+        val source = entry.sourceUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        if (!isRemoteEntry(entry)) return
+        if (autoplayCheckedSource == source || queuedNextSource == source) return
+        playedStreamUrls += source
+        val title = entry.title
+        val exclude = playedStreamUrls.toSet()
+        val version = playerVersion
+        autoplayJob?.cancel()
+        autoplayJob = viewModelScope.launch {
+            val next = try {
+                Engine.recommendedNext(source, title, exclude)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            autoplayJob = null
+            if (version != playerVersion || !_state.value.active) return@launch
+            if (_state.value.entries.size != 1 || _state.value.entry?.sourceUrl?.trim() != source) return@launch
+            autoplayCheckedSource = source
+            if (next != null) {
+                queuedNext = next
+                queuedNextSource = source
+                if (_state.value.ended && _state.value.repeat == VideoRepeat.OFF) startRecommended(next)
+            }
+        }
+    }
+
+    /** Dipanggil saat video berakhir; hanya untuk satu video streaming dengan ulangi mati. */
+    private fun maybeAutoplayNext() {
+        val current = _state.value
+        if (current.repeat != VideoRepeat.OFF || current.entries.size != 1) return
+        val entry = current.entry ?: return
+        val source = entry.sourceUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        if (autoplayJob != null) return
+        val queued = queuedNext
+        if (queued != null && queuedNextSource == source) {
+            startRecommended(queued)
+        } else if (autoplayCheckedSource != source) {
+            scheduleNextRecommendation(entry)
+        }
+    }
+
+    /** Mengganti sesi selesai dengan video rekomendasi berikutnya, lalu menyiapkan lanjutannya. */
+    private fun startRecommended(target: StreamTarget) {
+        if (!_state.value.active) return
+        queuedNext = null
+        queuedNextSource = null
+        autoplayCheckedSource = null
+        autoplayJob?.cancel()
+        autoplayJob = null
+        val entry = VideoEntry(
+            uri = target.url,
+            title = target.title,
+            headers = target.headers,
+            audioUri = target.audioUrl,
+            audioHeaders = target.audioHeaders,
+            sourceUrl = target.sourceUrl,
+        )
+        releasePlayer()
+        openInternal(
+            entries = listOf(withStoredSubtitles(entry)),
+            start = 0,
+            startPosition = 0,
+            preferSoftware = false,
+        )
+        _state.value.entry?.let(::scheduleNextRecommendation)
     }
 
     private fun isRemoteEntry(entry: VideoEntry): Boolean =

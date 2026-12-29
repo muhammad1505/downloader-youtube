@@ -400,6 +400,57 @@ object Engine {
   return results
  }
  /**
+  * Tautan video rekomendasi berikutnya untuk pemutaran berurutan satu video dari pencarian.
+  * Daftar rekomendasi NewPipe dipakai lebih dulu; bila tidak tersedia (mis. video Made for Kids
+  * yang diputar lewat klien IOS_PRODUCER), judul video dipakai untuk mencari video lain. Hanya
+  * jalur cepat NewPipe yang dipakai agar tidak memulai proses Python di sela pemutaran; null
+  * berarti pemutar berhenti seperti biasa.
+  */
+ suspend fun recommendedNext(url: String, title: String, played: Set<String>): StreamTarget? {
+  val trimmed = url.trim()
+  if (!NewPipeStream.supports(trimmed)) return null
+  val excluded = played + trimmed
+  val related = try {
+   NewPipeStream.related(trimmed)
+  } catch (cancelled: CancellationException) {
+   throw cancelled
+  } catch (_: Exception) {
+   null
+  }
+  val candidates = StreamRecommendation.pick(related.orEmpty(), excluded)
+  val fallback = if (candidates.isEmpty() && title.isNotBlank()) {
+   val found = try {
+    NewPipeStream.search(title, SearchPlatform.YOUTUBE, 10)
+   } catch (cancelled: CancellationException) {
+    throw cancelled
+   } catch (_: Exception) {
+    null
+   }
+   StreamRecommendation.pick(found.orEmpty(), excluded)
+  } else {
+   emptyList()
+  }
+  for (candidate in (candidates + fallback).take(StreamRecommendation.MAX_CANDIDATES)) {
+   val fast = try {
+    NewPipeStream.resolve(candidate.url)
+   } catch (cancelled: CancellationException) {
+    throw cancelled
+   } catch (_: Exception) {
+    null
+   }
+   if (fast == null) continue
+   val target = fast.copy(
+    title = fast.title.ifBlank { candidate.title }.ifBlank { "Video" },
+    durationMs = if (fast.durationMs > 0L) fast.durationMs else candidate.durationSeconds.coerceAtLeast(0L) * 1000L,
+   )
+   streamCache.put(candidate.url.trim(), target)
+   AppLog.info(LogCategory.PLAYER, "Rekomendasi berikutnya dipilih: ${target.title}.")
+   return target
+  }
+  AppLog.info(LogCategory.PLAYER, "Rekomendasi berikutnya tidak tersedia.")
+  return null
+ }
+ /**
   * Tautan media untuk diputar langsung. Jalur cepat NewPipeExtractor (Java, tanpa proses Python)
   * dicoba lebih dulu untuk platform yang didukung; bila gagal, platform lain, atau tautan butuh
   * cookie login, jalur yt-dlp yang sudah ada dipakai sebagai cadangan. Pemutaran memakai sesi
