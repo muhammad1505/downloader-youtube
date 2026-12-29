@@ -35,12 +35,16 @@ class SearchAndStreamFixesTest(unittest.TestCase):
         self.assertIn("const val MAX_AGE_MS = 5 * 60 * 1000L", cache)
         self.assertIn("maxEntries", cache)
 
-    def test_stream_uses_visionos_fast_path_with_fallback_and_cache(self):
+    def test_stream_uses_fast_resolver_then_visionos_fallback_and_cache(self):
         engine = read(JAVA, "core/Engine.kt")
         stream = engine[engine.index("suspend fun streamTarget("):engine.index("private fun streamHeaders(")]
         self.assertIn("bypassCache: Boolean = false", stream)
+        self.assertIn("titleHint: String = \"\"", stream)
+        self.assertIn("durationHintMs: Long = 0L", stream)
         self.assertIn("if (!bypassCache) streamCache.get(trimmed)?.let { return it }", stream)
-        self.assertLess(stream.index("streamCache.get(trimmed)"), stream.index("initialize(context)"))
+        self.assertIn("val fast = NewPipeStream.resolve(trimmed)", stream)
+        self.assertLess(stream.index("streamCache.get(trimmed)"), stream.index("NewPipeStream.resolve(trimmed)"))
+        self.assertLess(stream.index("NewPipeStream.resolve(trimmed)"), stream.index("initialize(context)"))
         self.assertIn("YouTubeInspection.shouldTryFastPath(url, hasYouTubeSession)", stream)
         self.assertIn("freshRequest(YouTubeInspection.FAST_PATH_ARGUMENT)", stream)
         self.assertIn("YouTubeInspection.isCompleteStreamDump(fast)", stream)
@@ -50,7 +54,7 @@ class SearchAndStreamFixesTest(unittest.TestCase):
         self.assertIn('.addOption("-S", "proto,res:720,vcodec:h264,acodec:aac")', stream)
         self.assertIn('request.addOption("--extractor-args", extractorArgs)', stream)
         self.assertIn("streamCache.put(trimmed, target)", stream)
-        self.assertEqual(2, stream.count("streamCache.put(trimmed, target)"))
+        self.assertEqual(3, stream.count("streamCache.put(trimmed, target)"))
         refresh = read(JAVA, "core/VideoPlayerViewModel.kt")
         self.assertIn("bypassCache = true", refresh)
 

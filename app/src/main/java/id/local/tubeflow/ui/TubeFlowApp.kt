@@ -678,8 +678,8 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
         }
     }
     }
-    // Pencarian lintas platform: hasil yang diketuk mengisi kolom tautan Download, jadi pemilihan
-    // format dan inspeksi tetap memakai satu jalur yang sama dengan tautan biasa.
+    // Pencarian lintas platform: hasil yang diketuk langsung diputar lewat jalur streaming;
+    // "Pilih format…" di menu ⋮ mengisi kolom tautan Download untuk inspeksi dan unduhan.
     if (searchOpen) SearchScreen(
         state = searchState,
         onPlatform = model::setSearchPlatform,

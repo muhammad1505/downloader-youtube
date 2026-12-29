@@ -3,10 +3,10 @@ android {
  namespace = "id.local.tubeflow"
  compileSdk = 37
  ndkVersion = "27.1.12297006"
- defaultConfig { applicationId = "id.local.tubeflow"; minSdk = 29; targetSdk = 37; versionCode = 121; versionName = "1.1.106" }
+ defaultConfig { applicationId = "id.local.tubeflow"; minSdk = 29; targetSdk = 37; versionCode = 122; versionName = "1.1.107" }
  splits { abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = false } }
  buildFeatures { compose = true; buildConfig = true }
- compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+ compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17; isCoreLibraryDesugaringEnabled = true }
  packaging {
   jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/*.zip.so" }
   // Dex tidak dikompres agar dapat dimmap langsung dari APK; startup lebih cepat dengan
@@ -34,6 +34,13 @@ dependencies {
  ksp("androidx.room:room-compiler:2.8.5")
  implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
  implementation(files("libs/ffmpeg-0.18.1-slim16k.aar"))
+ // Jalur putar cepat berjalan langsung di aplikasi; unduhan tetap memakai yt-dlp.
+ // Kotlin stdlib milik proyek sudah dipakai, jadi dependensi stdlib 2.5.0 dari pustaka ini diabaikan.
+ implementation("com.github.teamnewpipe:NewPipeExtractor:v0.27.2") {
+  exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+ }
+ // NewPipeExtractor memakai API NIO Java 11 pada minSdk 29.
+ coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
  implementation("io.coil-kt:coil-compose:2.7.0")
  // Pemutar video dalam aplikasi; pemutar audio tetap memakai MediaPlayer (PlayerViewModel).
      implementation("androidx.media3:media3-exoplayer:1.11.1")

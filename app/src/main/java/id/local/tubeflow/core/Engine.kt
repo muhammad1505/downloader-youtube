@@ -389,13 +389,25 @@ object Engine {
   return results
  }
  /**
-  * Satu tautan media progresif (video dan audio dalam satu berkas) untuk pemutaran langsung.
-  * Pemutaran memakai sesi ExoPlayer sementara dan tidak menyentuh antrean unduhan maupun katalog.
+  * Tautan media untuk diputar langsung. Jalur cepat NewPipeExtractor (Java, tanpa proses Python)
+  * dicoba lebih dulu untuk platform yang didukung; bila gagal, platform lain, atau tautan butuh
+  * cookie login, jalur yt-dlp yang sudah ada dipakai sebagai cadangan. Pemutaran memakai sesi
+  * pemutar sementara dan tidak menyentuh antrean unduhan maupun katalog.
   */
- suspend fun streamTarget(context: Context, url: String, id: String, bypassCache: Boolean = false): StreamTarget {
+ suspend fun streamTarget(context: Context, url: String, id: String, bypassCache: Boolean = false, titleHint: String = "", durationHintMs: Long = 0L): StreamTarget {
   require(Selection.validUrl(url)) { "Gunakan tautan video dari platform yang didukung." }
   val trimmed = url.trim()
   if (!bypassCache) streamCache.get(trimmed)?.let { return it }
+  // Jalur cepat Java: tidak perlu menyalakan proses Python untuk platform yang didukung.
+  val fast = NewPipeStream.resolve(trimmed)
+  if (fast != null) {
+   val target = fast.copy(
+    title = fast.title.ifBlank { titleHint }.ifBlank { "Video" },
+    durationMs = if (fast.durationMs > 0L) fast.durationMs else durationHintMs.coerceAtLeast(0L),
+   )
+   streamCache.put(trimmed, target)
+   return target
+  }
   initialize(context)
   val cookies = cookieFile(context, url)
   val hasYouTubeSession = cookies != null || (YouTubeInspection.isYouTubeUrl(url) && YouTubeAuth.isSignedIn(context))

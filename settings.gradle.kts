@@ -22,6 +22,14 @@ dependencyResolutionManagement {
    }
   } else google()
   mavenCentral()
+  // NewPipeExtractor untuk jalur putar cepat beserta fork nanojson-nya.
+  maven {
+   url = uri("https://jitpack.io")
+   content {
+    includeGroup("com.github.teamnewpipe")
+    includeGroup("com.github.TeamNewPipe")
+   }
+  }
  }
 }
 rootProject.name = "TubeFlow"

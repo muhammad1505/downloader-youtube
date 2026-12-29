@@ -35,8 +35,8 @@ import id.local.tubeflow.core.VideoMetadata
 
 /**
  * Pencarian video langsung dari aplikasi. Platform bisa diganti sebelum atau sesudah mencari;
- * mengetuk hasil mengisi kolom tautan Download sehingga pemilihan format dan inspeksi tetap
- * memakai satu jalur yang sudah teruji.
+ * mengetuk hasil langsung memutar lewat jalur streaming, sedangkan menu ⋮ menyediakan unduhan
+ * cepat dan "Pilih format…" yang mengisi kolom tautan Download.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,7 +120,7 @@ fun SearchScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     state.results.isEmpty() -> Text(
-                        "Pilih platform, lalu cari video. Ketuk hasil untuk membuka pilihan format unduhan.",
+                        "Pilih platform, lalu cari video. Ketuk hasil untuk memutar langsung; menu ⋮ untuk mengunduh atau memilih format.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -149,7 +149,7 @@ private fun SearchResultRow(
     val scheme = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
     Surface(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPick(result.url) },
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPlay(result) },
         shape = RoundedCornerShape(12.dp),
         color = scheme.surfaceContainerLow,
     ) {
@@ -193,7 +193,7 @@ private fun SearchResultRow(
             }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Outlined.MoreVert, "Pilihan unduhan ${result.title}")
+                    Icon(Icons.Outlined.MoreVert, "Pilihan lain ${result.title}")
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(

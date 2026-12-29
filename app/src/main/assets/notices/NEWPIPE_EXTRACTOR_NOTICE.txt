@@ -1,0 +1,13 @@
+NewPipeExtractor v0.27.2
+Copyright (C) Team NewPipe and contributors
+License: GNU General Public License v3.0 or later (see NEWPIPE_EXTRACTOR_GPLv3.txt)
+Source: https://github.com/TeamNewPipe/NewPipeExtractor/tree/v0.27.2
+
+Dipakai untuk jalur putar cepat di dalam aplikasi (YouTube dan YouTube Music).
+Unduhan serta platform lain tetap memakai yt-dlp.
+
+Dependensi transitif NewPipeExtractor:
+- Mozilla Rhino 1.8.1 (MPL 2.0) untuk pemecahan JavaScript.
+- jsoup 1.24.1 (MIT).
+- protobuf-javalite 4.37.0 (BSD 3-Clause).
+- nanojson (Apache 2.0).

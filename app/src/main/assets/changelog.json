@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 122,
+  "versionName": "1.1.107",
+  "highlights": [
+   "Ketuk hasil pencarian kini langsung memutar video atau lagu; menu ⋮ tetap menyediakan unduhan video, MP3 320, dan pilihan format.",
+   "Putar sekarang memakai NewPipeExtractor langsung di aplikasi untuk YouTube dan YouTube Music, tanpa menyalakan proses Python lebih dulu.",
+   "Aturan streaming baru: batas 720p, H.264/AAC didahulukan, audio asli dipilih di atas dub, HTTPS selalu dipakai, dan siaran langsung diputar lewat HLS.",
+   "Bila jalur cepat gagal atau platform lain seperti SoundCloud, TubeFlow otomatis memakai jalur yt-dlp yang sudah ada sehingga tautan dan cookie login tetap bekerja."
+  ]
+ }, {
   "versionCode": 121,
   "versionName": "1.1.106",
   "highlights": [

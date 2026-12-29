@@ -319,7 +319,13 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
   streamJob=viewModelScope.launch {
    try {
     val started=android.os.SystemClock.elapsedRealtime()
-    val target=Engine.streamTarget(getApplication(),result.url,token)
+    val target=Engine.streamTarget(
+     getApplication(),
+     result.url,
+     token,
+     titleHint=result.title,
+     durationHintMs=result.durationSeconds.coerceAtLeast(0L)*1000L,
+    )
     if (streamToken != token) return@launch
     _stream.value=StreamState(target=target)
     AppLog.info(LogCategory.PLAYER, "Pemutaran langsung disiapkan (${SourcePlatforms.fromUrl(result.url).label}) dalam ${android.os.SystemClock.elapsedRealtime()-started} ms.")
