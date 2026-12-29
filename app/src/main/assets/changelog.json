@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 128,
+  "versionName": "1.1.113",
+  "highlights": [
+   "Tombol resolusi kini ada di bilah atas pemutar video saat sumber streaming menyediakan beberapa mutu.",
+   "Suara pemutar video diperkuat +6 dB secara bawaan; bisa diubah atau dimatikan di opsi pemutar.",
+   "Penguat volume kini menurunkan diri pada bagian keras agar suara tidak pecah."
+  ]
+ },
+ {
   "versionCode": 127,
   "versionName": "1.1.112",
   "highlights": [

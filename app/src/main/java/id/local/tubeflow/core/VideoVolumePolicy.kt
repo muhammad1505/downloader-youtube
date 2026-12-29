@@ -7,6 +7,18 @@ import kotlin.math.sign
 object VideoVolumePolicy {
     val steps = listOf(0, 3, 6, 9)
 
+    /** Penguat awal untuk pengguna yang belum pernah memilih; video jauh lebih pelan tanpanya. */
+    const val DEFAULT_DB = 6
+
+    private const val CEILING = 0.95f
+
+    /**
+     * Penguatan yang boleh dipakai untuk puncak sinyal saat ini. Bagian pelan mendapat penguat
+     * penuh, bagian keras diturunkan penguatnya sehingga gelombang tidak terpotong.
+     */
+    fun limitedGain(envelope: Float, gain: Float): Float =
+        if (envelope * gain > CEILING) CEILING / envelope else gain
+
     fun boostDb(value: Int): Int = value.coerceIn(0, 9) / 3 * 3
     fun gain(value: Int): Float = 10.0.pow(boostDb(value) / 20.0).toFloat()
 

@@ -61,6 +61,33 @@ class VideoVolumeProcessorTest {
         boosted.queueInput(input); boosted.flush(StreamMetadata.DEFAULT); assertFalse(boosted.output.hasRemaining())
     }
 
+    @Test fun peakLimiterKeepsFullGainForQuietSignalsAndCapsLoudOnes() {
+        val gain = VideoVolumePolicy.gain(9)
+        assertEquals(gain, VideoVolumePolicy.limitedGain(0f, gain), 0f)
+        assertEquals(gain, VideoVolumePolicy.limitedGain(0.1f, gain), 0f)
+        val limited = VideoVolumePolicy.limitedGain(1f, gain)
+        assertEquals(0.95f, limited, 0.0001f)
+        assertTrue(VideoVolumePolicy.amplify(1f, limited) <= 1f)
+    }
+
+    @Test fun limiterReducesGainAfterLoudPeakAndFlushResetsEnvelope() {
+        val format = AudioFormat(48_000, 1, C.ENCODING_PCM_FLOAT)
+        val processor = VideoVolumeProcessor(9)
+        processor.configure(format); processor.flush(StreamMetadata.DEFAULT)
+        val input = ByteBuffer.allocateDirect(8).order(ByteOrder.nativeOrder())
+        input.putFloat(1f); input.putFloat(0.1f); input.flip()
+        processor.queueInput(input)
+        val output = processor.output.order(ByteOrder.nativeOrder())
+        val loud = output.float
+        val quiet = output.float
+        assertTrue(loud in -1f..1f)
+        assertEquals(0.095f, quiet, 0.001f)
+        processor.flush(StreamMetadata.DEFAULT)
+        val again = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder()).putFloat(0.1f); again.flip()
+        processor.queueInput(again)
+        assertEquals(0.2818f, processor.output.order(ByteOrder.nativeOrder()).float, 0.001f)
+    }
+
     @Test fun gainStepsAreBoundedAndKneeIsContinuousMonotonicAndSymmetric() {
         assertEquals(0, VideoVolumePolicy.boostDb(Int.MIN_VALUE))
         assertEquals(9, VideoVolumePolicy.boostDb(Int.MAX_VALUE))

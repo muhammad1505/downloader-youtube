@@ -665,6 +665,7 @@ fun VideoPlayerScreen(video: VideoPlayerViewModel) {
                                 touch()
                             },
                             onClose = video::close,
+                            onQuality = { sheet = VideoSheet.QUALITY },
                             onQueue = { sheet = VideoSheet.QUEUE },
                             onMore = { sheet = VideoSheet.MORE },
                         )
@@ -1043,6 +1044,7 @@ private fun PlayerTopBar(
     quickSettingsVisible: Boolean,
     onToggleQuickSettings: () -> Unit,
     onClose: () -> Unit,
+    onQuality: () -> Unit,
     onQueue: () -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1082,6 +1084,32 @@ private fun PlayerTopBar(
                     "${state.index + 1} dari ${state.entries.size}",
                     color = PlayerMuted,
                     style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
+        // Tombol resolusi hanya muncul bila sumber streaming menyediakan beberapa mutu.
+        if (state.streamQualities.size > 1) {
+            val auto = state.streamQualityHeight <= 0
+            val height = if (auto) state.streamAutoHeight else state.streamQualityHeight
+            val label = when {
+                auto && height > 0 -> "Otomatis (${height}p)"
+                auto -> "Otomatis"
+                else -> "${height}p"
+            }
+            TextButton(
+                onClick = onQuality,
+                modifier = Modifier
+                    .height(44.dp)
+                    .semantics { contentDescription = "Resolusi video: $label" },
+                contentPadding = PaddingValues(horizontal = 8.dp),
+            ) {
+                Text(
+                    label,
+                    color = PlayerContent,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }

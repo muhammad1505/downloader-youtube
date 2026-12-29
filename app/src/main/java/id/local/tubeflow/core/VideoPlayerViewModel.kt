@@ -1628,7 +1628,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private fun preferencesState(): State = State(
         brightnessMode = storedEnum(KEY_BRIGHTNESS_MODE, VideoBrightnessMode.AUTO),
         manualBrightness = VideoBrightnessPolicy.clamp(preferences.getFloat(KEY_BRIGHTNESS_LEVEL, 0.5f)),
-        volumeBoostDb = VideoVolumePolicy.boostDb(preferences.getInt(KEY_VOLUME_BOOST, 0)),
+        volumeBoostDb = VideoVolumePolicy.boostDb(preferences.getInt(KEY_VOLUME_BOOST, VideoVolumePolicy.DEFAULT_DB)),
         speed = preferences.getFloat(KEY_SPEED, 1f).coerceIn(0.25f, 3f),
         aspect = runCatching {
             VideoAspect.valueOf(preferences.getString(KEY_ASPECT, VideoAspect.FIT.name) ?: VideoAspect.FIT.name)
