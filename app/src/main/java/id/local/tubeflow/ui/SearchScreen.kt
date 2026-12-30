@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
@@ -40,8 +39,8 @@ import id.local.tubeflow.core.VideoMetadata
 /**
  * Pencarian video langsung dari aplikasi. Platform bisa diganti sebelum atau sesudah mencari;
  * mengetuk hasil langsung memutar lewat jalur streaming, sedangkan menu ⋮ menyediakan unduhan
- * cepat dan "Pilih format…" yang mengisi kolom tautan Download. Mengetuk playlist atau Mix membuka
- * pemilih videonya di layar Download.
+ * cepat dan "Pilih format…" yang mengisi kolom tautan Download. Mengetuk playlist atau Mix memutar
+ * seluruh isinya berurutan; menu ⋮-nya menyediakan unduh semua dan pemilih video.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,7 +53,9 @@ fun SearchScreen(
     onPick: (String) -> Unit,
     onDownload: (VideoMetadata, MediaMode) -> Unit,
     onPlay: (VideoMetadata) -> Unit,
-    onOpenCollection: (SearchCollection) -> Unit,
+    onPlayCollection: (SearchCollection) -> Unit,
+    onDownloadCollection: (SearchCollection, MediaMode) -> Unit,
+    onPickCollection: (SearchCollection) -> Unit,
 ) {
     var keyword by rememberSaveable { mutableStateOf(state.query) }
     BackHandler { onClose() }
@@ -130,7 +131,7 @@ fun SearchScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     rows.isEmpty() -> Text(
-                        "Pilih platform, lalu cari video. Ketuk hasil untuk memutar langsung; menu ⋮ untuk mengunduh atau memilih format. Ketuk playlist atau Mix (YouTube) untuk memilih video yang diunduh.",
+                        "Pilih platform, lalu cari video. Ketuk hasil untuk memutar langsung; menu ⋮ untuk mengunduh atau memilih format. Ketuk playlist atau Mix (YouTube) untuk memutar semuanya; menu ⋮ untuk mengunduh.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -143,7 +144,12 @@ fun SearchScreen(
                     items(rows, key = { it.key }) { row ->
                         when (row) {
                             is SearchRow.Video -> SearchResultRow(row.video, onPick, onDownload, onPlay)
-                            is SearchRow.Playlist -> CollectionRow(row.collection, onOpenCollection)
+                            is SearchRow.Playlist -> CollectionRow(
+                                row.collection,
+                                onPlayCollection,
+                                onDownloadCollection,
+                                onPickCollection,
+                            )
                         }
                     }
                 }
@@ -232,11 +238,17 @@ private fun SearchResultRow(
 }
 
 @Composable
-private fun CollectionRow(collection: SearchCollection, onOpen: (SearchCollection) -> Unit) {
+private fun CollectionRow(
+    collection: SearchCollection,
+    onPlay: (SearchCollection) -> Unit,
+    onDownload: (SearchCollection, MediaMode) -> Unit,
+    onPick: (SearchCollection) -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
+    var menuOpen by remember { mutableStateOf(false) }
     val kind = if (collection.mix) "Mix" else "Playlist"
     Surface(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpen(collection) },
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPlay(collection) },
         shape = RoundedCornerShape(12.dp),
         color = scheme.surfaceContainerLow,
     ) {
@@ -286,8 +298,28 @@ private fun CollectionRow(collection: SearchCollection, onOpen: (SearchCollectio
                     color = scheme.onSurfaceVariant,
                 )
             }
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Outlined.PlaylistPlay, "Pilih video dari $kind")
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Outlined.MoreVert, "Pilihan lain $kind ${collection.title}")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Putar semua") },
+                        onClick = { menuOpen = false; onPlay(collection) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Unduh semua video · terbaik") },
+                        onClick = { menuOpen = false; onDownload(collection, MediaMode.VIDEO) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Unduh semua audio · MP3 320") },
+                        onClick = { menuOpen = false; onDownload(collection, MediaMode.AUDIO) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Pilih video & format…") },
+                        onClick = { menuOpen = false; onPick(collection) },
+                    )
+                }
             }
         }
     }

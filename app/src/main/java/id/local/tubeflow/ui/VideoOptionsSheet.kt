@@ -52,7 +52,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
@@ -151,6 +154,7 @@ import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import id.local.tubeflow.core.VideoAspect
 import id.local.tubeflow.core.VideoBrightnessMode
+import id.local.tubeflow.core.Format
 import id.local.tubeflow.core.MediaMode
 import id.local.tubeflow.core.VideoBrightnessPolicy
 import id.local.tubeflow.core.VideoVolumePolicy
@@ -236,8 +240,8 @@ internal fun VideoOptionsSheet(
                         VideoSheet.DECODER -> "Dekoder video"
                         // Bilah atas sudah menyebut posisi; lembar ini mengulanginya agar pengguna
                         // tidak perlu menutup sheet untuk tahu sedang di video ke berapa.
-                        VideoSheet.QUEUE -> if (state.entries.size > 1) {
-                            "Antrean video · ${state.index + 1} dari ${state.entries.size}"
+                        VideoSheet.QUEUE -> if (state.queueSize > 1) {
+                            "Antrean video · ${state.queueIndex + 1} dari ${state.queueSize}"
                         } else {
                             "Antrean video"
                         }
@@ -546,33 +550,16 @@ internal fun VideoOptionsSheet(
                     // status lampiran, label "Sedang diputar"); warna tetap palet pemutar.
                     LazyColumn(
                         Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(horizontal = UiSpacing.screen),
+                        state = rememberQueueListState(state),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(vertical = 8.dp),
                     ) {
-                        itemsIndexed(
-                            state.entries,
-                            key = { index, entry -> "${entry.uri}#$index" },
-                        ) { index, entry ->
-                            QueueRow(
-                                coverPath = "",
-                                mode = MediaMode.VIDEO,
-                                title = entry.displayTitle,
-                                current = index == state.index,
-                                accent = playerAccent(),
-                                containerColor = playerSheet(),
-                                contentColor = PlayerContent,
-                                metaColor = PlayerMuted,
-                                onClick = {
-                                    video.jumpTo(index)
-                                    onDismiss()
-                                },
-                                attachments = {
-                                    AttachmentInfo(entry.uri, false, sidecars = entry.subtitles.joinToString("\n") { "sub|${it.uri}" })
-                                },
-                            )
+                        videoQueueItems(state) {
+                            video.jumpTo(it)
+                            onDismiss()
                         }
                     }
-                    if (state.entries.size <= 1) {
+                    if (state.queueSize <= 1) {
                         SheetHint("Belum ada video lain di antrean. Antrean diisi dari Koleksi atau Riwayat.")
                     }
                 }
@@ -600,7 +587,7 @@ internal fun VideoOptionsSheet(
                     }
                     SheetChoice("Smart Enhance · ${state.enhance.label}", false) { onOpen(VideoSheet.EFFECTS) }
                     SheetChoice("Dekoder · ${state.decoderMode.label}", false) { onOpen(VideoSheet.DECODER) }
-                    SheetChoice("Antrean · ${state.index + 1} dari ${state.entries.size}", false) { onOpen(VideoSheet.QUEUE) }
+                    SheetChoice("Antrean · ${state.queueIndex + 1} dari ${state.queueSize}", false) { onOpen(VideoSheet.QUEUE) }
                     SheetSection("Tangkapan & jendela")
                     SheetChoice("Ambil screenshot", false, onScreenshot)
                     SheetChoice("Kunci kontrol", false, onLock)
@@ -657,7 +644,7 @@ internal fun VideoQueuePanel(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            "${state.index + 1} dari ${state.entries.size} · ketuk untuk memutar",
+                            "${state.queueIndex + 1} dari ${state.queueSize} · ketuk untuk memutar",
                             style = MaterialTheme.typography.labelSmall,
                             color = PlayerMuted,
                         )
@@ -666,31 +653,63 @@ internal fun VideoQueuePanel(
                 }
                 LazyColumn(
                     Modifier.fillMaxWidth().weight(1f),
+                    state = rememberQueueListState(state),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    itemsIndexed(
-                        state.entries,
-                        key = { index, entry -> "${entry.uri}#$index" },
-                    ) { index, entry ->
-                        QueueRow(
-                            coverPath = "",
-                            mode = MediaMode.VIDEO,
-                            title = entry.displayTitle,
-                            current = index == state.index,
-                            accent = playerAccent(),
-                            containerColor = playerSheet(),
-                            contentColor = PlayerContent,
-                            metaColor = PlayerMuted,
-                            onClick = { onJump(index) },
-                            attachments = {
-                                AttachmentInfo(entry.uri, false, sidecars = entry.subtitles.joinToString("\n") { "sub|${it.uri}" })
-                            },
-                        )
-                    }
+                    videoQueueItems(state, onJump)
                 }
             }
         }
+    }
+}
+
+/** Playlist panjang dibuka langsung di video yang sedang diputar. */
+@Composable
+private fun rememberQueueListState(state: VideoPlayerViewModel.State): LazyListState =
+    rememberLazyListState(initialFirstVisibleItemIndex = state.playlist?.index ?: 0)
+
+/**
+ * Isi antrean, dipakai lembar bawah dan panel samping. Playlist/Mix menampilkan seluruh daftarnya
+ * walau pemutar hanya memegang item aktif; status lampiran tidak diperiksa untuk tautan streaming.
+ */
+private fun LazyListScope.videoQueueItems(state: VideoPlayerViewModel.State, onJump: (Int) -> Unit) {
+    val playlist = state.playlist
+    if (playlist != null) {
+        itemsIndexed(playlist.items, key = { index, item -> "${item.id}#$index" }) { index, item ->
+            QueueRow(
+                coverPath = "",
+                mode = MediaMode.VIDEO,
+                title = item.title,
+                current = index == playlist.index,
+                accent = playerAccent(),
+                containerColor = playerSheet(),
+                contentColor = PlayerContent,
+                metaColor = PlayerMuted,
+                meta = listOf(
+                    item.uploader,
+                    if (item.durationSeconds > 0) Format.duration(item.durationSeconds) else "",
+                ).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null },
+                onClick = { onJump(index) },
+            )
+        }
+        return
+    }
+    itemsIndexed(state.entries, key = { index, entry -> "${entry.uri}#$index" }) { index, entry ->
+        QueueRow(
+            coverPath = "",
+            mode = MediaMode.VIDEO,
+            title = entry.displayTitle,
+            current = index == state.index,
+            accent = playerAccent(),
+            containerColor = playerSheet(),
+            contentColor = PlayerContent,
+            metaColor = PlayerMuted,
+            onClick = { onJump(index) },
+            attachments = {
+                AttachmentInfo(entry.uri, false, sidecars = entry.subtitles.joinToString("\n") { "sub|${it.uri}" })
+            },
+        )
     }
 }
 

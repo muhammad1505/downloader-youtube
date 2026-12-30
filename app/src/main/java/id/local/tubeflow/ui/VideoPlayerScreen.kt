@@ -1078,11 +1078,14 @@ private fun PlayerTopBar(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (state.entries.size > 1) {
+            if (state.queueSize > 1) {
                 Text(
-                    "${state.index + 1} dari ${state.entries.size}",
+                    listOfNotNull("${state.queueIndex + 1} dari ${state.queueSize}", state.playlist?.title)
+                        .joinToString(" · "),
                     color = PlayerMuted,
                     style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

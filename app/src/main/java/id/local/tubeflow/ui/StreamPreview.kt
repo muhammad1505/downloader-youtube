@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import id.local.tubeflow.core.CollectionDownload
+import id.local.tubeflow.core.MediaMode
 import id.local.tubeflow.core.StreamState
 
 /**
@@ -36,7 +39,11 @@ fun StreamPreviewDialog(state: StreamState, onClose: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    if (state.error != null) "Tidak dapat memutar" else "Menyiapkan pemutaran…",
+                    when {
+                        state.error != null -> "Tidak dapat memutar"
+                        state.loadingPlaylist -> "Menyiapkan playlist…"
+                        else -> "Menyiapkan pemutaran…"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                 )
                 if (state.error != null) {
@@ -52,7 +59,11 @@ fun StreamPreviewDialog(state: StreamState, onClose: () -> Unit) {
                     ) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Text(
-                            "Mengambil tautan media dari sumber. Setelah siap, video dibuka di pemutar TubeFlow.",
+                            if (state.loadingPlaylist) {
+                                "Membaca daftar video. Setelah siap, semuanya diputar berurutan di pemutar TubeFlow."
+                            } else {
+                                "Mengambil tautan media dari sumber. Setelah siap, video dibuka di pemutar TubeFlow."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -64,4 +75,34 @@ fun StreamPreviewDialog(state: StreamState, onClose: () -> Unit) {
             }
         }
     }
+}
+
+/** Konfirmasi "Unduh semua": jumlah video ditampilkan dulu karena satu ketukan bisa mengantrekan ratusan. */
+@Composable
+fun CollectionDownloadDialog(state: CollectionDownload, onConfirm: () -> Unit, onClose: () -> Unit) {
+    val count = state.playlist?.entries?.size ?: 0
+    val kind = if (state.mode == MediaMode.AUDIO) "audio MP3 320" else "video kualitas terbaik"
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(if (state.mode == MediaMode.AUDIO) "Unduh semua audio" else "Unduh semua video") },
+        text = {
+            when {
+                state.error != null -> Text(state.error, color = MaterialTheme.colorScheme.error)
+                state.playlist != null -> Text("Unduh $count video dari \"${state.title}\" sebagai $kind?")
+                else -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
+                ) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Membaca daftar video…")
+                }
+            }
+        },
+        confirmButton = {
+            if (state.playlist != null) TextButton(onClick = onConfirm) { Text("Unduh $count") }
+        },
+        dismissButton = {
+            TextButton(onClick = onClose) { Text(if (state.error != null) "Tutup" else "Batal") }
+        },
+    )
 }

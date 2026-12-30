@@ -23,7 +23,7 @@ enum class SearchPlatform(val id: String) {
     }
 }
 
-/** Playlist atau Mix pada hasil pencarian; dibuka lewat pemilih playlist di layar Download. */
+/** Playlist atau Mix pada hasil pencarian; diputar berurutan atau diunduh lewat menu ⋮. */
 data class SearchCollection(
     val title: String,
     val url: String,
@@ -32,6 +32,14 @@ data class SearchCollection(
     /** Jumlah video; 0 atau negatif berarti tidak diketahui (Mix tidak punya jumlah tetap). */
     val itemCount: Long = 0,
     val mix: Boolean = false,
+)
+
+/** Unduh cepat seluruh playlist/Mix: daftar dibaca dulu, lalu jumlahnya dikonfirmasi pengguna. */
+data class CollectionDownload(
+    val title: String,
+    val mode: MediaMode,
+    val playlist: PlaylistMetadata? = null,
+    val error: String? = null,
 )
 
 /** Satu baris daftar hasil: video tunggal, atau playlist/Mix. */

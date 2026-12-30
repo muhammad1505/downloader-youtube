@@ -56,4 +56,8 @@ data class StreamState(
     val busy: Boolean = false,
     val target: StreamTarget? = null,
     val error: String? = null,
+    /** True selama daftar video playlist/Mix sedang dibaca. */
+    val loadingPlaylist: Boolean = false,
+    /** Daftar playlist/Mix yang sudah siap diserahkan ke pemutar. */
+    val playlist: StreamPlaylist? = null,
 )

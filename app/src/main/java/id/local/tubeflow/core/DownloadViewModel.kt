@@ -289,14 +289,7 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
   submitting=true
   viewModelScope.launch {
    try {
-    val options=DownloadOptions(
-     url=result.url,
-     mode=mode,
-     format=if (mode == MediaMode.AUDIO) "mp3" else "auto",
-     bitrate=if (mode == MediaMode.AUDIO) 320 else 0,
-     subtitles=if (mode == MediaMode.AUDIO && SettingsStore.autoLyrics) "asli" else "",
-     embedThumb=mode == MediaMode.AUDIO && SettingsStore.autoArtwork && Selection.coverSupported(mode, "mp3"),
-    )
+    val options=quickOptions(result.url, mode)
     submit(options, titleHint=result.title, durationSeconds=result.durationSeconds.takeIf { it > 0 }, entryMetadata=result, onQueued=onQueued)
     AppLog.info(LogCategory.DOWNLOAD, "Unduhan dari pencarian diantrekan (${mode.name.lowercase()}).")
    } catch(cancelled: CancellationException) { throw cancelled }
@@ -306,6 +299,50 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
    }
    finally { submitting=false }
   }
+ }
+ /** Preset unduhan cepat dari layar Cari: video terbaik atau MP3 320. */
+ private fun quickOptions(url: String, mode: MediaMode) = DownloadOptions(
+  url=url,
+  mode=mode,
+  format=if (mode == MediaMode.AUDIO) "mp3" else "auto",
+  bitrate=if (mode == MediaMode.AUDIO) 320 else 0,
+  subtitles=if (mode == MediaMode.AUDIO && SettingsStore.autoLyrics) "asli" else "",
+  embedThumb=mode == MediaMode.AUDIO && SettingsStore.autoArtwork && Selection.coverSupported(mode, "mp3"),
+ )
+ private val _collectionDownload=MutableStateFlow<CollectionDownload?>(null)
+ val collectionDownload: StateFlow<CollectionDownload?> = _collectionDownload.asStateFlow()
+ private var collectionDownloadJob: Job?=null
+ private var collectionDownloadToken: String?=null
+ /** Membaca isi playlist/Mix untuk "Unduh semua"; belum ada yang diantrekan sebelum dikonfirmasi. */
+ fun prepareCollectionDownload(collection: SearchCollection, mode: MediaMode) {
+  cancelCollectionDownload()
+  val token=UUID.randomUUID().toString()
+  collectionDownloadToken=token
+  val request=CollectionDownload(collection.title, mode)
+  _collectionDownload.value=request
+  collectionDownloadJob=viewModelScope.launch {
+   try {
+    val canonical=Selection.playlistInspectionUrl(collection.url) ?: collection.url
+    val playlist=readPlaylist(collection.url, canonical, token, null) {}
+    require(playlist.entries.isNotEmpty()) { "Playlist ini kosong atau videonya tidak tersedia." }
+    if (collectionDownloadToken == token) _collectionDownload.value=request.copy(playlist=playlist)
+   } catch(cancelled: CancellationException) { throw cancelled }
+   catch(error: Exception) {
+    AppLog.error(LogCategory.DOWNLOAD, "Playlist dari pencarian gagal dibaca.", error)
+    if (collectionDownloadToken == token) _collectionDownload.value=request.copy(error=userMessage(error, "Playlist belum dapat dibaca. Coba lagi."))
+   }
+  }
+ }
+ fun confirmCollectionDownload(onQueued: ((String) -> Unit)? = null) {
+  val request=_collectionDownload.value ?: return
+  val playlist=request.playlist ?: return
+  _collectionDownload.value=null
+  queuePlaylist(playlist, playlist.entries, quickOptions(playlist.url, request.mode), onQueued)
+ }
+ fun cancelCollectionDownload() {
+  collectionDownloadToken?.let(Engine::cancel); collectionDownloadJob?.cancel()
+  collectionDownloadToken=null; collectionDownloadJob=null
+  _collectionDownload.value=null
  }
  fun cancelSearch() {
   searchToken?.let(Engine::cancel)
@@ -343,6 +380,27 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
    catch(error: Exception) {
     AppLog.error(LogCategory.PLAYER, "Pemutaran langsung gagal disiapkan.", error)
     if (streamToken == token) _stream.value=StreamState(error=userMessage(error, "Video ini belum dapat diputar langsung."))
+   }
+  }
+ }
+ /** Membaca seluruh isi playlist/Mix agar pemutar dapat memutarnya berurutan. */
+ fun playCollection(collection: SearchCollection) {
+  closeStream()
+  val token=UUID.randomUUID().toString()
+  streamToken=token
+  _stream.value=StreamState(busy=true, loadingPlaylist=true)
+  streamJob=viewModelScope.launch {
+   try {
+    val canonical=Selection.playlistInspectionUrl(collection.url) ?: collection.url
+    val playlist=Engine.inspectPlaylist(getApplication(),canonical,token)
+    if (streamToken != token) return@launch
+    require(playlist.entries.isNotEmpty()) { "Playlist ini kosong atau videonya tidak tersedia." }
+    _stream.value=StreamState(playlist=StreamPlaylist(collection.title, playlist.entries))
+    AppLog.info(LogCategory.PLAYER, "Playlist siap diputar: ${playlist.entries.size} video.")
+   } catch(cancelled: CancellationException) { throw cancelled }
+   catch(error: Exception) {
+    AppLog.error(LogCategory.PLAYER, "Playlist gagal disiapkan untuk diputar.", error)
+    if (streamToken == token) _stream.value=StreamState(error=userMessage(error, "Playlist ini belum dapat diputar."))
    }
   }
  }
@@ -644,17 +702,8 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
   inspectionState.begin(id); _error.value=null
   inspection=viewModelScope.launch {
    try {
-    val result=Engine.inspectPlaylist(getApplication(),canonical,id) { phase -> inspectionState.phase(id,phase) }.copy(url=original)
-    val seed=if (Selection.isMix(original)) cachedSeed ?: try {
-     Engine.inspect(getApplication(), "https://www.youtube.com/watch?v=${Selection.videoId(canonical)}", id)
-    } catch(cancelled: CancellationException) { throw cancelled }
-    catch(_: Exception) { null } else null
-    // Season memakai folder yang sudah dihitung dari judul; jangan ditimpa policy artis/musik.
-    val folder=result.folderName.ifBlank {
-     if (BstationUrls.isSeasonOnly(original)) Selection.seriesFolder(result.title, BstationUrls.seasonId(original).orEmpty())
-     else Selection.collectionFolder(result, seed)
-    }
-    inspectionState.playlist(id,result.copy(folderName=folder, seedMetadata=seed))
+    val result=readPlaylist(original,canonical,id,cachedSeed) { phase -> inspectionState.phase(id,phase) }
+    inspectionState.playlist(id,result)
     AppLog.info(LogCategory.DOWNLOAD, "Pemeriksaan playlist selesai: ${result.entries.size} entri.")
    }
    catch(cancelled: CancellationException) { throw cancelled }
@@ -666,6 +715,20 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
    }
    finally { inspectionState.finish(id) }
   }
+ }
+ /** Isi playlist beserta folder tujuan; dipakai pemilih di layar Download dan "Unduh semua". */
+ private suspend fun readPlaylist(original: String, canonical: String, id: String, cachedSeed: VideoMetadata?, onPhase: (String) -> Unit): PlaylistMetadata {
+  val result=Engine.inspectPlaylist(getApplication(),canonical,id,onPhase).copy(url=original)
+  val seed=if (Selection.isMix(original)) cachedSeed ?: try {
+   Engine.inspect(getApplication(), "https://www.youtube.com/watch?v=${Selection.videoId(canonical)}", id)
+  } catch(cancelled: CancellationException) { throw cancelled }
+  catch(_: Exception) { null } else null
+  // Season memakai folder yang sudah dihitung dari judul; jangan ditimpa policy artis/musik.
+  val folder=result.folderName.ifBlank {
+   if (BstationUrls.isSeasonOnly(original)) Selection.seriesFolder(result.title, BstationUrls.seasonId(original).orEmpty())
+   else Selection.collectionFolder(result, seed)
+  }
+  return result.copy(folderName=folder, seedMetadata=seed)
  }
   fun clearPlaylist() {
    inspectionState.clear()?.let(Engine::cancel)

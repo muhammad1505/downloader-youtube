@@ -27,6 +27,7 @@ import androidx.media3.effect.HslAdjustment
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import java.net.URLEncoder
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -96,11 +97,16 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         val manualBrightness: Float = 0.5f,
         val volumeBoostDb: Int = 0,
         val volumeBoostAvailable: Boolean? = null,
+        /** Playlist/Mix yang sedang diputar; [entries] hanya memuat item aktifnya. */
+        val playlist: StreamPlaylist? = null,
     ) {
         val active: Boolean get() = entries.isNotEmpty()
         val entry: VideoEntry? get() = entries.getOrNull(index)
-        val hasNext: Boolean get() = index < entries.lastIndex
-        val hasPrevious: Boolean get() = index > 0
+        val hasNext: Boolean
+            get() = if (playlist != null) playlist.nextIndex(repeat == VideoRepeat.ALL) != null else index < entries.lastIndex
+        val hasPrevious: Boolean get() = playlist?.hasPrevious ?: (index > 0)
+        val queueSize: Int get() = playlist?.items?.size ?: entries.size
+        val queueIndex: Int get() = playlist?.index ?: index
     }
 
     private val preferences = application.getSharedPreferences("video-fx", Context.MODE_PRIVATE)
@@ -144,6 +150,14 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private var queuedNextSource: String? = null
     private var autoplayCheckedSource: String? = null
     private val playedStreamUrls = mutableSetOf<String>()
+    private var playlist: StreamPlaylist? = null
+    private var playlistJob: Job? = null
+    /** Tidak null selama tautan item playlist sedang disiapkan. */
+    private var playlistToken: String? = null
+    /** False selama [entries] masih berisi halaman video, bukan tautan media yang bisa diputar. */
+    private var playlistReady = false
+    /** Jeda yang ditekan saat item masih disiapkan tetap dihormati setelah tautannya siap. */
+    private var playlistAutoPlay = true
     private var pendingSubtitleLabel: String? = null
     /** Subtitle yang sedang dipilih dipertahankan saat pemutar dibuka ulang (ganti kualitas/dekoder). */
     private var pendingSubtitleChoice: SubtitleChoice? = null
@@ -524,6 +538,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
             buffering = true,
             resumeFromMs = resumeFromMs,
             playerVersion = playerVersion,
+            playlist = playlist,
             streamQualities = entries[start].streamQualities,
             streamQualityHeight = entries[start].streamQualityHeight,
             streamAutoHeight = entries[start].streamAutoHeight,
@@ -586,7 +601,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
                 )
                 setHandleAudioBecomingNoisy(true)
                 volume = 1f
-                repeatMode = preferences.repeat.media3Value()
+                repeatMode = playerRepeatMode(preferences.repeat)
                 setPlaybackSpeed(preferences.speed)
                 addListener(listener)
             }
@@ -634,7 +649,10 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun togglePlay() {
-        val exo = player ?: return
+        val exo = player ?: run {
+            if (playlistToken != null) playlistAutoPlay = true
+            return
+        }
         when {
             exo.playbackState == Player.STATE_ENDED -> {
                 exo.seekTo(0)
@@ -650,6 +668,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun pause() {
+        playlistAutoPlay = false
         player?.pause()
         saveNow()
     }
@@ -674,6 +693,11 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun next() {
+        val queue = playlist
+        if (queue != null) {
+            queue.nextIndex(_state.value.repeat == VideoRepeat.ALL)?.let { jumpTo(it) }
+            return
+        }
         val exo = player ?: return
         if (exo.hasNextMediaItem()) {
             exo.seekToNextMediaItem()
@@ -682,6 +706,17 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun previous() {
+        val queue = playlist
+        if (queue != null) {
+            when {
+                queue.hasPrevious && (player == null || _state.value.positionMs <= 5_000) -> {
+                    playlistAutoPlay = true
+                    playPlaylistItem(queue.index - 1, step = -1)
+                }
+                else -> restart()
+            }
+            return
+        }
         val exo = player ?: return
         if (_state.value.positionMs > 5_000 || !exo.hasPreviousMediaItem()) {
             exo.seekTo(0)
@@ -766,6 +801,12 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     fun retry() {
         val current = _state.value
         if (current.entries.isEmpty()) return
+        val queue = playlist
+        if (queue != null && !playlistReady) {
+            playlistAutoPlay = true
+            playPlaylistItem(queue.index)
+            return
+        }
         // Percobaan manual memberi anggaran pemulihan otomatis baru.
         stallRecoveries = 0
         bufferingSince = 0L
@@ -851,7 +892,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
 
     fun setRepeat(value: VideoRepeat) {
         preferences.edit { putString(KEY_REPEAT, value.name) }
-        player?.repeatMode = value.media3Value()
+        player?.repeatMode = playerRepeatMode(value)
         _state.value = _state.value.copy(repeat = value)
     }
 
@@ -953,6 +994,11 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
 
     /** Lompat ke video lain di antrean tanpa menutup layar pemutar. */
     fun jumpTo(index: Int) {
+        if (playlist != null) {
+            playlistAutoPlay = true
+            playPlaylistItem(index)
+            return
+        }
         val current = _state.value
         val target = index.coerceIn(current.entries.indices)
         val exo = player
@@ -974,6 +1020,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
      * MediaItem hanya menerima daftar subtitle saat dibuat; URI dibuka lagi dari daftar baru.
      */
     fun addExternalSubtitle(subtitle: VideoSubtitle) {
+        if (playlist != null && !playlistReady) return
         val current = _state.value
         val entry = current.entry ?: return
         if (entry.subtitles.any { it.uri == subtitle.uri }) return
@@ -1149,6 +1196,110 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         closeInternal(savePosition = true)
     }
 
+    /** Memutar seluruh playlist/Mix berurutan, mulai dari posisi aktif [queue]. */
+    fun openPlaylist(queue: StreamPlaylist) {
+        closeInternal(savePosition = true)
+        playlist = queue
+        playlistAutoPlay = true
+        playPlaylistItem(queue.index)
+    }
+
+    /**
+     * Menyiapkan tautan satu item lalu membukanya. Item yang tidak dapat diputar (privat, dihapus,
+     * dibatasi) dilewati searah [step]; [failures] membatasi lompatan beruntun.
+     */
+    private fun playPlaylistItem(position: Int, step: Int = 1, failures: Int = 0) {
+        val queue = playlist?.at(position) ?: return
+        playlist = queue
+        playlistReady = false
+        cancelPlaylistLoad()
+        fallbackJob?.cancel()
+        fallbackJob = null
+        releasePlayer()
+        finishStreamMetrics()
+        softwareFallbackUsed = false
+        stallRecoveries = 0
+        linkRefreshCount = 0
+        bufferingSince = 0L
+        playingSince = 0L
+        currentUri = null
+        lastPositionMs = 0
+        lastDurationMs = 0
+        val item = queue.current
+        // Versi baru membuat permukaan video melepas pemutar lama selama tautan disiapkan.
+        playerVersion += 1
+        _state.value = preferencesState().copy(
+            entries = listOf(VideoEntry(item.url, item.title)),
+            playlist = queue,
+            buffering = true,
+            playerVersion = playerVersion,
+        )
+        val token = "playlist-${UUID.randomUUID()}"
+        playlistToken = token
+        playlistJob = viewModelScope.launch {
+            try {
+                val target = Engine.streamTarget(
+                    getApplication(),
+                    item.url,
+                    token,
+                    titleHint = item.title,
+                    durationHintMs = item.durationSeconds.coerceAtLeast(0L) * 1000L,
+                )
+                if (playlistToken != token) return@launch
+                playlistToken = null
+                playlistReady = true
+                openInternal(
+                    entries = listOf(withStoredSubtitles(videoEntry(target))),
+                    start = 0,
+                    startPosition = 0,
+                    preferSoftware = false,
+                    startPlaying = playlistAutoPlay,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (playlistToken != token) return@launch
+                playlistToken = null
+                AppLog.warn(LogCategory.PLAYER, "Item playlist ${queue.index + 1} belum dapat diputar.")
+                val wrap = _state.value.repeat == VideoRepeat.ALL
+                val next = queue.skipIndex(step, failures + 1, wrap)
+                if (next != null) {
+                    playPlaylistItem(next, step, failures + 1)
+                } else {
+                    AppLog.error(LogCategory.PLAYER, "Playlist berhenti karena item tidak dapat disiapkan.", failure)
+                    _state.value = _state.value.copy(
+                        buffering = false,
+                        error = failure.message?.takeIf { it.isNotBlank() } ?: "Video ini belum dapat diputar langsung.",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun cancelPlaylistLoad() {
+        playlistToken?.let(Engine::cancel)
+        playlistToken = null
+        playlistJob?.cancel()
+        playlistJob = null
+    }
+
+    /** "Ulangi semua" pada playlist diurus antrean sendiri; ExoPlayer hanya memegang satu item. */
+    private fun playerRepeatMode(value: VideoRepeat): Int =
+        if (playlist != null && value == VideoRepeat.ALL) Player.REPEAT_MODE_OFF else value.media3Value()
+
+    private fun videoEntry(target: StreamTarget): VideoEntry = VideoEntry(
+        uri = target.url,
+        title = target.title,
+        subtitles = target.subtitles,
+        headers = target.headers,
+        audioUri = target.audioUrl,
+        audioHeaders = target.audioHeaders,
+        sourceUrl = target.sourceUrl,
+        streamQualities = target.qualities,
+        streamQualityHeight = 0,
+        streamAutoHeight = target.autoHeight,
+    )
+
     private fun closeInternal(savePosition: Boolean) {
         fallbackJob?.cancel()
         fallbackJob = null
@@ -1158,6 +1309,9 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         queuedNextSource = null
         autoplayCheckedSource = null
         playedStreamUrls.clear()
+        cancelPlaylistLoad()
+        playlist = null
+        playlistReady = false
         if (savePosition && player != null) saveNow()
         releasePlayer()
         currentUri = null
@@ -1177,7 +1331,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
      * dipakai saat video berakhir; bila masih dimuat, pemutar menunggu sampai siap.
      */
     private fun scheduleNextRecommendation(entry: VideoEntry) {
-        if (_state.value.entries.size != 1) return
+        // Playlist punya urutannya sendiri; rekomendasi hanya untuk satu video.
+        if (playlist != null || _state.value.entries.size != 1) return
         val source = entry.sourceUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return
         if (!isRemoteEntry(entry)) return
         if (autoplayCheckedSource == source || queuedNextSource == source) return
@@ -1209,6 +1364,15 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     /** Dipanggil saat video berakhir; hanya untuk satu video streaming dengan ulangi mati. */
     private fun maybeAutoplayNext() {
         val current = _state.value
+        val queue = playlist
+        if (queue != null) {
+            if (current.repeat == VideoRepeat.ONE) return
+            queue.nextIndex(current.repeat == VideoRepeat.ALL)?.let {
+                playlistAutoPlay = true
+                playPlaylistItem(it)
+            }
+            return
+        }
         if (current.repeat != VideoRepeat.OFF || current.entries.size != 1) return
         val entry = current.entry ?: return
         val source = entry.sourceUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return
@@ -1229,18 +1393,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         autoplayCheckedSource = null
         autoplayJob?.cancel()
         autoplayJob = null
-        val entry = VideoEntry(
-            uri = target.url,
-            title = target.title,
-            subtitles = target.subtitles,
-            headers = target.headers,
-            audioUri = target.audioUrl,
-            audioHeaders = target.audioHeaders,
-            sourceUrl = target.sourceUrl,
-            streamQualities = target.qualities,
-            streamQualityHeight = 0,
-            streamAutoHeight = target.autoHeight,
-        )
+        val entry = videoEntry(target)
         releasePlayer()
         openInternal(
             entries = listOf(withStoredSubtitles(entry)),
@@ -1300,6 +1453,8 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private fun reopenAtCurrent(forceSoftware: Boolean, keepSubtitleSelection: Boolean = true) {
         val current = _state.value
         if (current.entries.isEmpty()) return
+        // Halaman video yang belum disiapkan tidak boleh diserahkan ke ExoPlayer.
+        if (playlist != null && !playlistReady) return
         val index = (player?.currentMediaItemIndex ?: current.index).coerceIn(current.entries.indices)
         val position = VideoPlayback.reopenPosition(current.positionMs, player?.currentPosition ?: 0)
         val startPlaying = player?.playWhenReady ?: current.playing

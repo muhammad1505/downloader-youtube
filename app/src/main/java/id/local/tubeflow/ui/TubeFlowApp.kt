@@ -86,6 +86,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
     val cleaningPartial by model.cleaningPartial.collectAsStateWithLifecycle()
     val searchState by model.search.collectAsStateWithLifecycle()
     val streamState by model.stream.collectAsStateWithLifecycle()
+    val collectionDownload by model.collectionDownload.collectAsStateWithLifecycle()
     val libraryMessage by library.message.collectAsStateWithLifecycle()
     // Antrean dan riwayat kini satu tab Download; Alat adalah tab keempat, Pengaturan tetap di luar bilah bawah.
     val toolsTab = 3
@@ -714,7 +715,12 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
             player.pause()
             model.playStream(result)
         },
-        onOpenCollection = { collection ->
+        onPlayCollection = { collection ->
+            player.pause()
+            model.playCollection(collection)
+        },
+        onDownloadCollection = model::prepareCollectionDownload,
+        onPickCollection = { collection ->
             searchOpen = false
             model.cancelSearch()
             fullPlayer = false
@@ -726,6 +732,29 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
     )
     if (streamState.busy || streamState.error != null) {
         StreamPreviewDialog(streamState) { model.closeStream() }
+    }
+    collectionDownload?.let { request ->
+        CollectionDownloadDialog(
+            state = request,
+            onConfirm = {
+                requestNotifications()
+                // Pindah ke Download lebih dulu agar ringkasan antrean tidak tertutup layar Cari.
+                searchOpen = false
+                model.cancelSearch()
+                fullPlayer = false
+                downloadTarget = null
+                tab = 1
+                model.confirmCollectionDownload { id -> highlightedJobId = id }
+            },
+            onClose = model::cancelCollectionDownload,
+        )
+    }
+    // Daftar playlist/Mix siap: pemutar menyiapkan tautan tiap video saat gilirannya.
+    LaunchedEffect(streamState.playlist) {
+        val queue = streamState.playlist ?: return@LaunchedEffect
+        player.pause()
+        video.openPlaylist(queue)
+        model.closeStream()
     }
     // Tautan siap diputar: pemutaran langsung memakai pemutar video bawaan (kontrol, gestur,
     // kecepatan, subtitle, PiP), bukan ExoPlayer mentah di dalam dialog.
