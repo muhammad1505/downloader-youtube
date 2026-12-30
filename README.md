@@ -243,3 +243,9 @@ Perubahan progres per tahap dan kompresi JPEG (10 Oktober 2026) lulus 49 tes Kot
 Perbaikan Mix dan duplikat (10 Oktober 2026) telah terpasang dan diuji langsung di HP: link contoh menampilkan 25 entri awal, dua bentuk URL lain untuk MP3 yang sudah ada ditolak, riwayat/file tetap 3 dan antrean kosong. Lihat [laporan serta batas pengujian](docs/MIX_DUPLICATES_2026-10-10.md).
 
 Release **1.0.0** dengan keystore produksi baru tersedia di `app/build/outputs/distribution/1.0.0/`: APK ARM64/ARMv7/x86_64, AAB, checksum dan sertifikat publik. Build, signature, alignment, audit native/ZIP, dan validasi struktur bundle lulus. Lokasi privat keystore/kredensial serta fingerprint ada di [panduan signing](docs/PRODUCTION_SIGNING.md). APK ini memakai kunci berbeda dari APK testing di HP; instalasi testing dan datanya tetap dipertahankan.
+
+## Lisensi
+
+TubeFlow dilisensikan di bawah GNU General Public License versi 3 (lihat `LICENSE`).
+Komponen pihak ketiga tercantum di `THIRD_PARTY_NOTICES.md`. Siapa pun yang menerima APK
+berhak atas source code versi yang sama.
