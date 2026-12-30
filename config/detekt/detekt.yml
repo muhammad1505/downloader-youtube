@@ -1,0 +1,21 @@
+# Hanya aturan yang menunjuk ke bug. Gaya, penamaan, dan kompleksitas dimatikan agar
+# CI tidak gagal karena selera. Temuan lama ada di baseline.xml.
+style:
+  active: false
+naming:
+  active: false
+complexity:
+  active: false
+comments:
+  active: false
+exceptions:
+  TooGenericExceptionCaught:
+    active: false
+  SwallowedException:
+    active: false
+  TooGenericExceptionThrown:
+    active: false
+empty-blocks:
+  EmptyElseBlock:
+    # Positif palsu pada gaya "if(x) return; ..." yang dipakai proyek ini.
+    active: false

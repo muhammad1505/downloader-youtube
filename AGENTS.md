@@ -86,6 +86,8 @@ menghapus test hanya agar hijau.
 - **Android tests** berjalan pada push branch dan pull request non-tag. Isinya
   unit test Kotlin, `lintRelease`, verifikasi aset engine, tes host Python, dan
   ringkasan tes. Workflow ini tidak membangun APK dan tidak menyimpan artifact.
+  Juga `bash scripts/detekt.sh`: temuan baru menggagalkan CI; temuan lama ada di
+  `config/detekt/baseline.xml` (jangan menambah entri baseline demi meloloskan CI).
 - **Release APK arm64** berjalan pada tag `v*` atau dispatch manual. Isinya
   build APK rilis bertanda tangan, audit native/ZIP, zipalign 16 KB,
   verifikasi signature, lalu publikasi.

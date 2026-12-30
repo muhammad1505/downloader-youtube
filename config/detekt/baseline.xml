@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>InstanceOfCheckForException:DownloadWorker.kt$DownloadWorker$failure is CancellationException</ID>
+    <ID>InstanceOfCheckForException:Engine.kt$Engine$error is CancellationException</ID>
+    <ID>InstanceOfCheckForException:MediaRepository.kt$MediaRepository$error is CancellationException</ID>
+    <ID>InstanceOfCheckForException:MediaRepository.kt$MediaRepository$error is SecurityException</ID>
+    <ID>InstanceOfCheckForException:MediaRepository.kt$MediaRepository$failure is SecurityException</ID>
+  </CurrentIssues>
+</SmellBaseline>

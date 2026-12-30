@@ -38,6 +38,9 @@ jobs:
           cmdline-tools-version: '16111833'
       - name: Install Android and native build tools
         run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+      # Cepat dan tanpa Android SDK, jadi gagal sebelum build FFmpeg dan Gradle.
+      - name: Static analysis (detekt)
+        run: bash scripts/detekt.sh
       - name: Patch youtubedl runtime payload
         run: python3 scripts/patch_youtubedl_aar.py
       - name: Cache slim FFmpeg payload
