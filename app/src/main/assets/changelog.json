@@ -1,5 +1,12 @@
 [
  {
+  "versionCode": 130,
+  "versionName": "1.1.115",
+  "highlights": [
+   "Tombol resolusi pindah ke atas bilah progres di pemutar video, supaya lebih mudah dijangkau saat memilih kualitas."
+  ]
+ },
+ {
   "versionCode": 129,
   "versionName": "1.1.114",
   "highlights": [

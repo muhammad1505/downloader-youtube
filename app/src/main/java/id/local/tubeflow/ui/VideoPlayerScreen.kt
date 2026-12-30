@@ -62,6 +62,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Brightness6
@@ -665,7 +666,6 @@ fun VideoPlayerScreen(video: VideoPlayerViewModel) {
                                 touch()
                             },
                             onClose = video::close,
-                            onQuality = { sheet = VideoSheet.QUALITY },
                             onQueue = { sheet = VideoSheet.QUEUE },
                             onMore = { sheet = VideoSheet.MORE },
                         )
@@ -787,6 +787,7 @@ fun VideoPlayerScreen(video: VideoPlayerViewModel) {
                             notify(PlayerNotice(next.icon, "Orientasi", next.label))
                         },
                         onLock = { controlsLocked = true },
+                        onQuality = { sheet = VideoSheet.QUALITY; touch() },
                         isLandscape = landscape,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
@@ -1044,7 +1045,6 @@ private fun PlayerTopBar(
     quickSettingsVisible: Boolean,
     onToggleQuickSettings: () -> Unit,
     onClose: () -> Unit,
-    onQuality: () -> Unit,
     onQueue: () -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1084,32 +1084,6 @@ private fun PlayerTopBar(
                     "${state.index + 1} dari ${state.entries.size}",
                     color = PlayerMuted,
                     style = MaterialTheme.typography.labelSmall,
-                )
-            }
-        }
-        // Tombol resolusi hanya muncul bila sumber streaming menyediakan beberapa mutu.
-        if (state.streamQualities.size > 1) {
-            val auto = state.streamQualityHeight <= 0
-            val height = if (auto) state.streamAutoHeight else state.streamQualityHeight
-            val label = when {
-                auto && height > 0 -> "Otomatis (${height}p)"
-                auto -> "Otomatis"
-                else -> "${height}p"
-            }
-            TextButton(
-                onClick = onQuality,
-                modifier = Modifier
-                    .height(44.dp)
-                    .semantics { contentDescription = "Resolusi video: $label" },
-                contentPadding = PaddingValues(horizontal = 8.dp),
-            ) {
-                Text(
-                    label,
-                    color = PlayerContent,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false,
                 )
             }
         }
@@ -1166,6 +1140,7 @@ private fun PlayerBottomBar(
     onEnterPip: () -> Unit,
     onRotate: () -> Unit,
     onLock: () -> Unit,
+    onQuality: () -> Unit,
     isLandscape: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -1186,6 +1161,41 @@ private fun PlayerBottomBar(
                 bottom = if (isLandscape) 28.dp else 48.dp,
             ),
     ) {
+        // Resolusi diletakkan tepat di atas progres supaya terjangkau ibu jari. Hanya muncul
+        // bila sumber streaming menyediakan beberapa mutu.
+        if (state.streamQualities.size > 1) {
+            val auto = state.streamQualityHeight <= 0
+            val height = if (auto) state.streamAutoHeight else state.streamQualityHeight
+            val label = when {
+                auto && height > 0 -> "Otomatis (${height}p)"
+                auto -> "Otomatis"
+                else -> "${height}p"
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(
+                    onClick = onQuality,
+                    modifier = Modifier
+                        .heightIn(min = 40.dp)
+                        .semantics { contentDescription = "Resolusi video: $label" },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.textButtonColors(
+                        containerColor = Color.White.copy(alpha = 0.16f),
+                        contentColor = PlayerContent,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                ) {
+                    Icon(Icons.Outlined.HighQuality, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
         // Waktu kiri/kanan mengapit track dengan lebar sama supaya progres tetap seimbang.
         Row(
             Modifier.fillMaxWidth().height(34.dp),
