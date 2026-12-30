@@ -866,7 +866,7 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
  }
  /** Menaruh pekerjaan WorkManager untuk sebuah job (dipakai submit baru maupun melanjutkan yang dijeda). */
  private suspend fun enqueueWork(id: String, policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP, failMessage: String = "Tidak dapat memasukkan unduhan ke antrean.") {
-  val request=OneTimeWorkRequestBuilder<DownloadWorker>().setInputData(workDataOf("jobId" to id, "generation" to (dao.get(id)?.generation ?: -1))).setConstraints(DownloadPolicy.constraints(SettingsStore.downloadWifiOnly, SettingsStore.downloadChargingOnly)).addTag(id).build()
+  val request=OneTimeWorkRequestBuilder<DownloadWorker>().setInputData(workDataOf("jobId" to id, "generation" to (dao.get(id)?.generation ?: -1))).setConstraints(DownloadPolicy.constraints(SettingsStore.downloadWifiOnly, SettingsStore.downloadChargingOnly)).setBackoffCriteria(androidx.work.BackoffPolicy.LINEAR, 60L, java.util.concurrent.TimeUnit.SECONDS).addTag(id).build()
   try { withContext(Dispatchers.IO) { work.enqueueUniqueWork("download-$id",policy,request).result.get() } }
   catch(cancelled: CancellationException) { throw cancelled }
   catch(error: Exception) {
@@ -928,6 +928,8 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
    WorkInfo.State.RUNNING -> QueueWork.RUNNING
    else -> QueueWork.NONE
   }
+  // Jeda percobaan ulang otomatis memang disengaja; jangan diganti oleh pemulihan antrean.
+  if (workInfo?.state == WorkInfo.State.ENQUEUED && workInfo.nextScheduleTimeMillis > System.currentTimeMillis()) return
   val stale = QueueWatchdog.stalled(job.state, workInfo != null, engine)
   val replace = QueueWatchdog.replaceWaiting(
    state = job.state,

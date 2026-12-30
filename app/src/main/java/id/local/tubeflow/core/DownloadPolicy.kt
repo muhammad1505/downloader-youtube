@@ -39,3 +39,15 @@ object DownloadPolicy {
     fun conditionsMet(context: Context, wifiOnly: Boolean, chargingOnly: Boolean): Boolean =
         networkReady(context, wifiOnly) && (!chargingOnly || charging(context))
 }
+
+/** Jatah percobaan ulang per generasi job; "Coba lagi" manual membuat generasi dan jatah baru. */
+object DownloadRetries {
+    fun claim(context: android.content.Context, jobId: String, generation: Int, category: String): Boolean {
+        val prefs = context.getSharedPreferences("download-retries", android.content.Context.MODE_PRIVATE)
+        val key = "$jobId:$generation"
+        val used = prefs.getInt(key, 0)
+        if (!DownloadGuards.shouldAutoRetry(category, used)) return false
+        prefs.edit().putInt(key, used + 1).apply()
+        return true
+    }
+}

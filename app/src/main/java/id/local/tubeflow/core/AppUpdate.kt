@@ -145,6 +145,7 @@ object AppUpdate {
                 ?: throw IOException("Checksum pembaruan tidak dapat diambil; pemasangan dibatalkan.")
             if (target.isFile && target.length() > 0L && sha256(target) == expected) {
                 onProgress(target.length(), target.length())
+                verifyApk(context, target)
                 return@withContext target
             }
             target.delete()
@@ -193,8 +194,39 @@ object AppUpdate {
                 partial.delete()
                 throw IOException("Gagal menyimpan berkas pembaruan.")
             }
+            verifyApk(context, target)
             target
         }
+
+    /** Checksum berasal dari rilis yang sama dengan APK, jadi identitas APK diperiksa terpisah. */
+    private fun verifyApk(context: Context, apk: File) {
+        val packages = context.packageManager
+        val flags = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        @Suppress("DEPRECATION")
+        val installed = identity(packages.getPackageInfo(context.packageName, flags))
+            ?: throw IOException("Identitas aplikasi terpasang tidak dapat dibaca.")
+        @Suppress("DEPRECATION")
+        val candidate = identity(packages.getPackageArchiveInfo(apk.path, flags))
+        UpdateTrust.rejection(installed, candidate)?.let { reason ->
+            apk.delete()
+            throw IOException(reason)
+        }
+    }
+
+    private fun identity(info: android.content.pm.PackageInfo?): ApkIdentity? {
+        info ?: return null
+        val signing = info.signingInfo
+        val certificates = if (signing?.hasMultipleSigners() == true) {
+            signing.apkContentsSigners
+        } else {
+            signing?.signingCertificateHistory
+        }
+        return ApkIdentity(
+            info.packageName,
+            info.longVersionCode,
+            certificates?.map { it.toCharsString() }?.toSet().orEmpty(),
+        )
+    }
 
     private fun fetchChecksum(update: AppRelease): String? {
         val url = update.checksumUrl ?: return null

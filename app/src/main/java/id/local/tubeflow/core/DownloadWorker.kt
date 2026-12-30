@@ -165,6 +165,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
      } }
     }
    }
+   check(DownloadGuards.hasEnoughSpace(android.os.StatFs(directory.path).availableBytes)) { "Penyimpanan tidak cukup: kosongkan minimal 200 MB sebelum mengunduh." }
    publish(lastProgress, force = true)
    AppLog.info(LogCategory.DOWNLOAD, "Unduhan mulai diproses: ${job.mode.name.lowercase()} ${job.format}.")
    var sourceTrackAvailable = false
@@ -327,6 +328,13 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
    if (takenOver || state == JobState.PAUSED || state == JobState.CANCELLED || isStopped) {
     if (!takenOver) withContext(NonCancellable) { handleStop(jobId, generation) }
    } else {
+    // Galat sementara dijadwalkan ulang; berkas .part dipertahankan karena status kembali QUEUED.
+    val category = FailureDetailsStore(applicationContext).capture(error, dao.get(jobId)?.phase ?: job.phase).category
+    if (DownloadRetries.claim(applicationContext, jobId, generation, category)) {
+     AppLog.info(LogCategory.DOWNLOAD, "Galat sementara ($category); unduhan dicoba ulang otomatis.")
+     dao.interrupted(jobId, generation)
+     return@withContext Result.retry()
+    }
     val message = recordFailure(jobId, generation, error, skipUnavailableCollection = true)
     // Entri playlist yang dilewati tidak punya baris maupun notifikasi gagal.
     if (message != null) notifyResult(job, null, message)
