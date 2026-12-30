@@ -8,12 +8,14 @@ on:
     # Tag rilis sengaja tidak memicu workflow ini; release-apk.yml yang menanganinya.
     branches: ['**']
   pull_request:
+  # Dipanggil release-apk.yml agar APK tidak terbit bila tes atau lint gagal.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-tests-${{ github.ref }}
+  group: android-tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

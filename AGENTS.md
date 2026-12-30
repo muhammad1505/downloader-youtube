@@ -89,11 +89,11 @@ menghapus test hanya agar hijau.
 - **Release APK arm64** berjalan pada tag `v*` atau dispatch manual. Isinya
   build APK rilis bertanda tangan, audit native/ZIP, zipalign 16 KB,
   verifikasi signature, lalu publikasi.
-- Tag rilis tidak memicu **Android tests**. Karena itu test di `main` pada
-  commit yang sama wajib hijau sebelum tag dibuat.
-- Workflow rilis tidak mengulang unit test/lint; build tetap menjalankan
-  lintVital/R8 sebagai bagian AGP. Jangan mengandalkan workflow rilis untuk
-  menangkap kesalahan test.
+- Tag rilis tidak memicu **Android tests** secara langsung; **Release APK arm64**
+  memanggilnya sebagai job `tests`, dan build hanya jalan bila job itu lulus.
+  Tetap tunggu test di `main` hijau sebelum membuat tag.
+- Rilis melampirkan `TubeFlow-<versi>-mapping.txt.gz` (mapping R8) untuk membaca
+  stack trace. Pembersihan aset rilis lama tidak menghapus berkas ini.
 - Audit wajib lolos: `python3 scripts/audit_native.py <APK>` dan
   `python3 scripts/audit_release_zip_fields.py <APK>`.
 - Rahasia signing CI: `TUBEFLOW_KEYSTORE_BASE64`,

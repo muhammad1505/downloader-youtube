@@ -27,6 +27,15 @@ class ReleaseHygieneTest(unittest.TestCase):
             )
             self.assertRegex(line, r'#\s*v\d+\s*$', f'{name}: komentar tag major hilang: {line}')
 
+    def test_release_waits_for_tests_and_keeps_r8_mapping(self):
+        release = (WORKFLOWS / 'release-apk.yml').read_text(encoding='utf-8')
+        android = (WORKFLOWS / 'android.yml').read_text(encoding='utf-8')
+        self.assertIn('workflow_call:', android)
+        self.assertIn('uses: ./.github/workflows/android.yml', release)
+        self.assertIn('needs: tests', release)
+        self.assertIn('outputs/mapping/release/mapping.txt', release)
+        self.assertIn('*-mapping.txt.gz) continue', release)
+
     def test_agents_matches_slim_ffmpeg_script_used_by_ci(self):
         agents = (ROOT / 'AGENTS.md').read_text(encoding='utf-8')
         self.assertIn('bash scripts/build_slim_ffmpeg.sh', agents)
