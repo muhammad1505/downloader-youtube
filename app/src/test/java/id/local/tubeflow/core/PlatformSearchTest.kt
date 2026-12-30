@@ -103,4 +103,27 @@ class PlatformSearchTest {
         assertNull(PlatformSearch.resultUrl(SearchPlatform.SOUNDCLOUD, "http://soundcloud.com/artist/track", ""))
         assertNull(PlatformSearch.resultUrl(SearchPlatform.YOUTUBE, "", "short"))
     }
+
+    @Test fun collectionsPutMixFirstAndDropDuplicatesAndForeignLinks() {
+        val playlist = SearchCollection("A", "https://www.youtube.com/playlist?list=PLabcdefgh")
+        val mix = SearchCollection("Mix", "https://www.youtube.com/watch?v=abc123def45&list=RDabc123def45", mix = true)
+        val duplicate = playlist.copy(title = "A lagi")
+        val foreign = SearchCollection("X", "https://example.com/playlist?list=PLabcdefgh")
+
+        assertEquals(listOf(mix, playlist), PlatformSearch.collections(listOf(playlist, foreign, mix, duplicate)))
+    }
+
+    @Test fun rowsKeepTopVideoFirstAndSpreadCollections() {
+        val videos = (1..4).map { VideoMetadata("v$it", "", 0, "", "https://www.youtube.com/watch?v=video00000$it") }
+        val collections = (1..3).map { SearchCollection("p$it", "https://www.youtube.com/playlist?list=PLabcdefg$it") }
+
+        val order = PlatformSearch.rows(videos, collections).map { row ->
+            when (row) {
+                is SearchRow.Video -> row.video.title
+                is SearchRow.Playlist -> row.collection.title
+            }
+        }
+
+        assertEquals(listOf("v1", "p1", "v2", "v3", "v4", "p2", "p3"), order)
+    }
 }

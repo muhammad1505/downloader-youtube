@@ -112,6 +112,7 @@ internal fun DownloadComposer(
     matchSpotifyTracks: (List<SpotifyTrack>) -> Unit = {},
     cancelSpotifyMatch: () -> Unit = {},
     downloadSpotifyCollection: (DownloadOptions, List<SpotifyTrack>) -> Unit = { _, _ -> },
+    playlistRequest: String = "",
     focusComposer: Boolean = false,
     onFocusHandled: () -> Unit = {},
 ) {
@@ -256,7 +257,8 @@ internal fun DownloadComposer(
         if (inspectedUrl == trimmed) return@LaunchedEffect
         inspectedUrl = trimmed
         // Tautan yang juga video (watch/shorts/youtu.be + list) tetap membuka video; buka playlist lewat tombol (BUG-007).
-        if (isCollectionLink && !isVideo) inspectPlaylist() else inspect()
+        // Kecuali Mix yang dipilih dari layar Cari: tautannya watch+list tetapi yang diminta playlistnya.
+        if (isCollectionLink && (!isVideo || trimmed == playlistRequest)) inspectPlaylist() else inspect()
     }
 
     fun availableTier(requestedTier: Int): Int =

@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
@@ -19,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -30,13 +32,16 @@ import id.local.tubeflow.core.InspectionPhase
 import id.local.tubeflow.core.MediaMode
 import id.local.tubeflow.core.PlatformSearch
 import id.local.tubeflow.core.PlatformSearchState
+import id.local.tubeflow.core.SearchCollection
 import id.local.tubeflow.core.SearchPlatform
+import id.local.tubeflow.core.SearchRow
 import id.local.tubeflow.core.VideoMetadata
 
 /**
  * Pencarian video langsung dari aplikasi. Platform bisa diganti sebelum atau sesudah mencari;
  * mengetuk hasil langsung memutar lewat jalur streaming, sedangkan menu ⋮ menyediakan unduhan
- * cepat dan "Pilih format…" yang mengisi kolom tautan Download.
+ * cepat dan "Pilih format…" yang mengisi kolom tautan Download. Mengetuk playlist atau Mix membuka
+ * pemilih videonya di layar Download.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +54,7 @@ fun SearchScreen(
     onPick: (String) -> Unit,
     onDownload: (VideoMetadata, MediaMode) -> Unit,
     onPlay: (VideoMetadata) -> Unit,
+    onOpenCollection: (SearchCollection) -> Unit,
 ) {
     var keyword by rememberSaveable { mutableStateOf(state.query) }
     BackHandler { onClose() }
@@ -97,6 +103,9 @@ fun SearchScreen(
                     }
                 }
                 val errorText = state.error
+                val rows = remember(state.results, state.collections) {
+                    PlatformSearch.rows(state.results, state.collections)
+                }
                 when {
                     state.busy -> Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -115,13 +124,13 @@ fun SearchScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    state.results.isEmpty() && state.searched -> Text(
+                    rows.isEmpty() && state.searched -> Text(
                         "Tidak ada hasil. Coba kata kunci lain atau ganti platform.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    state.results.isEmpty() -> Text(
-                        "Pilih platform, lalu cari video. Ketuk hasil untuk memutar langsung; menu ⋮ untuk mengunduh atau memilih format.",
+                    rows.isEmpty() -> Text(
+                        "Pilih platform, lalu cari video. Ketuk hasil untuk memutar langsung; menu ⋮ untuk mengunduh atau memilih format. Ketuk playlist atau Mix (YouTube) untuk memilih video yang diunduh.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -131,8 +140,11 @@ fun SearchScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = UiSpacing.group),
                 ) {
-                    items(state.results, key = { it.url }) { result ->
-                        SearchResultRow(result, onPick, onDownload, onPlay)
+                    items(rows, key = { it.key }) { row ->
+                        when (row) {
+                            is SearchRow.Video -> SearchResultRow(row.video, onPick, onDownload, onPlay)
+                            is SearchRow.Playlist -> CollectionRow(row.collection, onOpenCollection)
+                        }
                     }
                 }
             }
@@ -214,6 +226,68 @@ private fun SearchResultRow(
                         onClick = { menuOpen = false; onPick(result.url) },
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CollectionRow(collection: SearchCollection, onOpen: (SearchCollection) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val kind = if (collection.mix) "Mix" else "Playlist"
+    Surface(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpen(collection) },
+        shape = RoundedCornerShape(12.dp),
+        color = scheme.surfaceContainerLow,
+    ) {
+        Row(
+            Modifier.padding(UiSpacing.item),
+            horizontalArrangement = Arrangement.spacedBy(UiSpacing.item),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.width(88.dp).aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(8.dp)).background(scheme.surfaceVariant),
+            ) {
+                if (collection.thumbnail.isNotBlank()) {
+                    AsyncImage(
+                        model = collection.thumbnail,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+                Text(
+                    kind,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp)
+                        .clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.78f))
+                        .padding(horizontal = 4.dp),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    collection.title,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                val meta = listOf(
+                    collection.uploader,
+                    if (collection.itemCount > 0) "${collection.itemCount} video" else "",
+                ).filter { it.isNotBlank() }.joinToString(" · ")
+                if (meta.isNotBlank()) Text(
+                    meta,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Outlined.PlaylistPlay, "Pilih video dari $kind")
             }
         }
     }

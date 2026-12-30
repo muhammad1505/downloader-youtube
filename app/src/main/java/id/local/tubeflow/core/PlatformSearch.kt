@@ -23,11 +23,36 @@ enum class SearchPlatform(val id: String) {
     }
 }
 
+/** Playlist atau Mix pada hasil pencarian; dibuka lewat pemilih playlist di layar Download. */
+data class SearchCollection(
+    val title: String,
+    val url: String,
+    val uploader: String = "",
+    val thumbnail: String = "",
+    /** Jumlah video; 0 atau negatif berarti tidak diketahui (Mix tidak punya jumlah tetap). */
+    val itemCount: Long = 0,
+    val mix: Boolean = false,
+)
+
+/** Satu baris daftar hasil: video tunggal, atau playlist/Mix. */
+sealed interface SearchRow {
+    val key: String
+
+    data class Video(val video: VideoMetadata) : SearchRow {
+        override val key: String get() = "v:${video.url}"
+    }
+
+    data class Playlist(val collection: SearchCollection) : SearchRow {
+        override val key: String get() = "p:${collection.url}"
+    }
+}
+
 /** Status layar Cari; hasil hanya metadata, unduhan tetap lewat alur inspeksi tautan yang ada. */
 data class PlatformSearchState(
     val platform: SearchPlatform = SearchPlatform.YOUTUBE,
     val query: String = "",
     val results: List<VideoMetadata> = emptyList(),
+    val collections: List<SearchCollection> = emptyList(),
     val busy: Boolean = false,
     val phase: String? = null,
     val error: String? = null,
@@ -37,6 +62,10 @@ data class PlatformSearchState(
 object PlatformSearch {
     /** Cukup untuk satu layar hasil tanpa membuat proses engine terlalu lama. */
     const val LIMIT = 20
+
+    /** Batas playlist/Mix agar daftar tetap didominasi video. */
+    const val COLLECTION_LIMIT = 10
+    private const val VIDEOS_PER_COLLECTION = 3
 
     private val spaces = Regex("""\s+""")
     private val youtubeId = Regex("[A-Za-z0-9_-]{11}")
@@ -62,6 +91,30 @@ object PlatformSearch {
             SearchPlatform.DAILYMOTION -> "https://www.dailymotion.com/search/${encode(keyword)}/videos"
             SearchPlatform.NICONICO -> "nicosearch$count:$keyword"
         }
+    }
+
+    /** Hanya tautan playlist sah; Mix di depan, dan `list=` yang sama muncul sekali saja. */
+    fun collections(found: List<SearchCollection>, limit: Int = COLLECTION_LIMIT): List<SearchCollection> =
+        found.filter { Selection.validPlaylistUrl(it.url) }
+            .distinctBy { Selection.listParam(it.url) }
+            .sortedByDescending { it.mix }
+            .take(limit)
+
+    /**
+     * Video teratas tetap di posisi pertama, lalu playlist/Mix diselipkan setelah video ke-1, ke-4,
+     * ke-7, dan seterusnya. Sisa playlist ditaruh di akhir.
+     */
+    fun rows(videos: List<VideoMetadata>, collections: List<SearchCollection>): List<SearchRow> {
+        val waiting = ArrayDeque(collections)
+        val rows = mutableListOf<SearchRow>()
+        videos.forEachIndexed { index, video ->
+            rows += SearchRow.Video(video)
+            if (index % VIDEOS_PER_COLLECTION == 0) {
+                waiting.removeFirstOrNull()?.let { rows += SearchRow.Playlist(it) }
+            }
+        }
+        waiting.forEach { rows += SearchRow.Playlist(it) }
+        return rows
     }
 
     private fun encode(value: String): String = java.net.URLEncoder.encode(value, "UTF-8")

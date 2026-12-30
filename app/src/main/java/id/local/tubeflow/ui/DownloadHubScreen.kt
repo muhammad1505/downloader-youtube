@@ -130,6 +130,7 @@ fun DownloadScreen(
     queueActions: QueueActions,
     historyActions: HistoryActions,
     downloadTarget: DownloadTarget? = null,
+    playlistRequest: String = "",
     onDownloadTargetHandled: () -> Unit = {},
     onEngineUpdate: () -> Unit = {},
 ) {
@@ -315,6 +316,7 @@ fun DownloadScreen(
                 matchSpotifyTracks = matchSpotifyTracks,
                 cancelSpotifyMatch = cancelSpotifyMatch,
                 downloadSpotifyCollection = downloadSpotifyCollection,
+                playlistRequest = playlistRequest,
                 focusComposer = downloadTarget == DownloadTarget.COMPOSER,
                 onFocusHandled = onDownloadTargetHandled,
             )

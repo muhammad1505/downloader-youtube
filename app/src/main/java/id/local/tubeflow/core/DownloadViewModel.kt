@@ -231,7 +231,9 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
  private var searchToken: String?=null
  fun setSearchPlatform(platform: SearchPlatform) {
   if (_search.value.platform == platform) return
-  _search.value=_search.value.copy(platform=platform,results=emptyList(),error=null,searched=false)
+  // Playlist bisa masih dicari setelah video tampil; jangan sampai menimpa platform yang baru.
+  cancelSearch()
+  _search.value=_search.value.copy(platform=platform,results=emptyList(),collections=emptyList(),error=null,searched=false)
  }
  fun searchVideos(query: String) {
   val keyword=PlatformSearch.keyword(query)
@@ -243,16 +245,24 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
   val platform=_search.value.platform
   val token=UUID.randomUUID().toString()
   searchToken=token
-  _search.value=_search.value.copy(query=keyword,busy=true,phase=InspectionPhase.PREPARING_ENGINE,error=null,results=emptyList(),searched=true)
+  _search.value=_search.value.copy(query=keyword,busy=true,phase=InspectionPhase.PREPARING_ENGINE,error=null,results=emptyList(),collections=emptyList(),searched=true)
   searchJob=viewModelScope.launch {
    try {
-    val found=Engine.search(getApplication(),keyword,token,PlatformSearch.LIMIT,platform) { phase ->
-     if (searchToken == token) _search.value=_search.value.copy(phase=phase)
+    coroutineScope {
+     // Playlist/Mix dicari paralel supaya video tetap tampil secepat sebelumnya.
+     val extra=async { NewPipeStream.searchCollections(keyword,platform) }
+     val found=Engine.search(getApplication(),keyword,token,PlatformSearch.LIMIT,platform) { phase ->
+      if (searchToken == token) _search.value=_search.value.copy(phase=phase)
+     }
+     if (searchToken != token) return@coroutineScope
+     val results=found.distinctBy { it.url }
+     // Tanpa video, indikator tetap jalan sampai playlist selesai agar "Tidak ada hasil" tidak berkedip.
+     val waiting=results.isEmpty()
+     _search.value=_search.value.copy(results=results,error=null,busy=waiting,phase=if (waiting) InspectionPhase.SEARCHING else null)
+     val collections=extra.await()
+     if (searchToken == token) _search.value=_search.value.copy(collections=collections)
+     AppLog.info(LogCategory.DOWNLOAD, "Pencarian ${platform.label}: ${results.size} video, ${collections.size} playlist/Mix.")
     }
-    if (searchToken != token) return@launch
-    val results=found.distinctBy { it.url }
-    _search.value=_search.value.copy(results=results,error=null)
-    AppLog.info(LogCategory.DOWNLOAD, "Pencarian ${platform.label}: ${results.size} hasil.")
    } catch(cancelled: CancellationException) { throw cancelled }
    catch(error: Exception) {
     AppLog.error(LogCategory.DOWNLOAD, "Pencarian ${platform.label} gagal.", error)

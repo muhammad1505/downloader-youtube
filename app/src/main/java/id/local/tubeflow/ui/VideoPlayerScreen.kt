@@ -62,7 +62,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Brightness6
@@ -1161,41 +1160,6 @@ private fun PlayerBottomBar(
                 bottom = if (isLandscape) 28.dp else 48.dp,
             ),
     ) {
-        // Resolusi diletakkan tepat di atas progres supaya terjangkau ibu jari. Hanya muncul
-        // bila sumber streaming menyediakan beberapa mutu.
-        if (state.streamQualities.size > 1) {
-            val auto = state.streamQualityHeight <= 0
-            val height = if (auto) state.streamAutoHeight else state.streamQualityHeight
-            val label = when {
-                auto && height > 0 -> "Otomatis (${height}p)"
-                auto -> "Otomatis"
-                else -> "${height}p"
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(
-                    onClick = onQuality,
-                    modifier = Modifier
-                        .heightIn(min = 40.dp)
-                        .semantics { contentDescription = "Resolusi video: $label" },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.textButtonColors(
-                        containerColor = Color.White.copy(alpha = 0.16f),
-                        contentColor = PlayerContent,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
-                ) {
-                    Icon(Icons.Outlined.HighQuality, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
-        }
         // Waktu kiri/kanan mengapit track dengan lebar sama supaya progres tetap seimbang.
         Row(
             Modifier.fillMaxWidth().height(34.dp),
@@ -1231,51 +1195,101 @@ private fun PlayerBottomBar(
                 modifier = Modifier.width(54.dp),
             )
         }
-        // Navigasi putar di tengah; kunci di kiri dan PiP/orientasi di kanan, seperti pemutar
-        // video biasa. Tidak ada chip pengaturan yang menumpuk di baris ini.
-        Box(
-            Modifier.fillMaxWidth().height(if (isLandscape) 52.dp else 58.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            IconButton(
-                onClick = onLock,
-                modifier = Modifier.align(Alignment.CenterStart).size(44.dp),
-                colors = IconButtonDefaults.iconButtonColors(contentColor = PlayerContent),
-            ) {
-                Icon(Icons.Outlined.Lock, "Kunci kontrol pemutar")
+        // Navigasi putar di tengah; kunci di kiri, lalu resolusi, PiP, dan orientasi di kanan.
+        // Resolusi hanya muncul bila sumber streaming menyediakan beberapa mutu.
+        BoxWithConstraints(Modifier.fillMaxWidth().height(if (isLandscape) 52.dp else 58.dp)) {
+            val hasQuality = state.streamQualities.size > 1
+            // Tombol putar tepat di tengah selama kedua sisi muat. Di layar sempit, kontrol putar
+            // diringkas dan digeser ke kiri supaya tidak tertindih tombol resolusi.
+            val centered = maxWidth >= if (hasQuality) 440.dp else 328.dp
+            val sideButton = if (maxWidth < 330.dp) 40.dp else 44.dp
+            val transport = @Composable {
+                TransportControls(
+                    state = state,
+                    bufferingVisible = bufferingVisible,
+                    onToggle = onToggle,
+                    onPrevious = onPrevious,
+                    onNext = onNext,
+                    compact = isLandscape || !centered,
+                )
             }
-            TransportControls(
-                state = state,
-                bufferingVisible = bufferingVisible,
-                onToggle = onToggle,
-                onPrevious = onPrevious,
-                onNext = onNext,
-                compact = isLandscape,
-                modifier = Modifier.align(Alignment.Center),
-            )
-            Row(
-                Modifier.align(Alignment.CenterEnd),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                if (supportsPip) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Box(if (centered) Modifier.weight(1f) else Modifier) {
                     IconButton(
-                        onClick = onEnterPip,
-                        modifier = Modifier.size(44.dp),
+                        onClick = onLock,
+                        modifier = Modifier.size(sideButton),
                         colors = IconButtonDefaults.iconButtonColors(contentColor = PlayerContent),
                     ) {
-                        Icon(Icons.Outlined.PictureInPictureAlt, "Putar di jendela kecil")
+                        Icon(Icons.Outlined.Lock, "Kunci kontrol pemutar")
                     }
                 }
-                IconButton(
-                    onClick = onRotate,
-                    modifier = Modifier.size(44.dp),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = PlayerContent),
+                if (!centered) Spacer(Modifier.weight(1f))
+                transport()
+                if (!centered) Spacer(Modifier.weight(1f))
+                Row(
+                    if (centered) Modifier.weight(1f) else Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        orientation.icon,
-                        "Orientasi ${orientation.label}. Ketuk untuk ${orientation.next().label.lowercase()}",
-                    )
+                    if (hasQuality) QualityButton(state, onQuality)
+                    if (supportsPip) {
+                        IconButton(
+                            onClick = onEnterPip,
+                            modifier = Modifier.size(sideButton),
+                            colors = IconButtonDefaults.iconButtonColors(contentColor = PlayerContent),
+                        ) {
+                            Icon(Icons.Outlined.PictureInPictureAlt, "Putar di jendela kecil")
+                        }
+                    }
+                    IconButton(
+                        onClick = onRotate,
+                        modifier = Modifier.size(sideButton),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = PlayerContent),
+                    ) {
+                        Icon(
+                            orientation.icon,
+                            "Orientasi ${orientation.label}. Ketuk untuk ${orientation.next().label.lowercase()}",
+                        )
+                    }
                 }
+            }
+        }
+    }
+}
+
+/** Tombol resolusi ringkas: angka mutu yang sedang diputar, ditambah "Auto" bila otomatis. */
+@Composable
+private fun QualityButton(state: VideoPlayerViewModel.State, onClick: () -> Unit) {
+    val auto = state.streamQualityHeight <= 0
+    val height = if (auto) state.streamAutoHeight else state.streamQualityHeight
+    val label = when {
+        auto && height > 0 -> "Otomatis (${height}p)"
+        auto -> "Otomatis"
+        else -> "${height}p"
+    }
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier
+            .widthIn(min = 48.dp)
+            .heightIn(min = 40.dp)
+            .semantics { contentDescription = "Resolusi video: $label" },
+        shape = CircleShape,
+        colors = ButtonDefaults.textButtonColors(
+            containerColor = Color.White.copy(alpha = 0.16f),
+            contentColor = PlayerContent,
+        ),
+        contentPadding = PaddingValues(horizontal = 6.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                if (height > 0) "${height}p" else "Auto",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+            )
+            if (auto && height > 0) {
+                Text("Auto", style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
             }
         }
     }

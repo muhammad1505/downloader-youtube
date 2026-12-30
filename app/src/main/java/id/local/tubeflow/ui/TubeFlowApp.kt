@@ -93,6 +93,8 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
     var tab by rememberSaveable { mutableIntStateOf(1) }
     // Target bagian Download dari shortcut/notifikasi; dikosongkan setelah aksi selesai.
     var downloadTarget by rememberSaveable { mutableStateOf<DownloadTarget?>(null) }
+    // Tautan playlist/Mix yang dipilih dari layar Cari; dibaca sebagai playlist, bukan video tunggal.
+    var playlistRequest by rememberSaveable { mutableStateOf("") }
     // Kategori Pengaturan adalah layar terpisah; null berarti daftar kategori.
     var settingsSection by rememberSaveable { mutableStateOf<String?>(null) }
     var highlightedJobId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -620,6 +622,7 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
                         },
                     ),
                     downloadTarget = downloadTarget,
+                    playlistRequest = playlistRequest,
                     onDownloadTargetHandled = { downloadTarget = null },
                     onEngineUpdate = { previousTab = tab; settingsSection = "media"; tab = settingsTab },
                 )
@@ -710,6 +713,15 @@ fun TubeFlowApp(model: DownloadViewModel, library: MediaLibraryViewModel, player
             // tautan streaming masih disiapkan.
             player.pause()
             model.playStream(result)
+        },
+        onOpenCollection = { collection ->
+            searchOpen = false
+            model.cancelSearch()
+            fullPlayer = false
+            playlistRequest = collection.url
+            url = collection.url
+            downloadTarget = null
+            tab = 1
         },
     )
     if (streamState.busy || streamState.error != null) {

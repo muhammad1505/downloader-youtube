@@ -2,10 +2,14 @@ package id.local.tubeflow.core
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
@@ -187,6 +191,57 @@ object NewPipeStream {
                 null
             }
         }
+    }
+
+    /**
+     * Playlist dan Mix untuk layar Cari. [search] sengaja tidak diubah karena juga dipakai
+     * pencocokan Spotify dan rekomendasi yang hanya boleh menerima video. Filter "all" membawa Mix,
+     * filter "playlists" melengkapi playlist. Gagal = daftar kosong; hasil video tetap tampil.
+     */
+    suspend fun searchCollections(query: String, platform: SearchPlatform): List<SearchCollection> {
+        val filters = when (platform) {
+            SearchPlatform.YOUTUBE -> listOf("all", "playlists")
+            SearchPlatform.YOUTUBE_MUSIC -> listOf("music_playlists")
+            else -> return emptyList()
+        }
+        return coroutineScope {
+            val found = filters.map { filter -> async(Dispatchers.IO) { collectionPage(query, filter) } }
+            PlatformSearch.collections(found.awaitAll().flatten())
+        }
+    }
+
+    private fun collectionPage(query: String, filter: String): List<SearchCollection> = try {
+        ensureInitialized()
+        val extractor = ServiceList.YouTube.getSearchExtractor(query, listOf(filter), "")
+        extractor.fetchPage()
+        extractor.initialPage.items
+            .filterIsInstance<PlaylistInfoItem>()
+            .mapNotNull { item -> item.collection() }
+    } catch (failure: Exception) {
+        AppLog.info(
+            LogCategory.ENGINE,
+            "Pencarian playlist gagal (${failure.javaClass.simpleName}: ${failure.message.orEmpty().take(120)}).",
+        )
+        emptyList()
+    } catch (failure: LinkageError) {
+        AppLog.warn(LogCategory.ENGINE, "Pustaka NewPipe gagal dimuat; playlist tidak ditampilkan.")
+        emptyList()
+    }
+
+    private fun PlaylistInfoItem.collection(): SearchCollection? {
+        val link = url.orEmpty()
+        if (!Selection.validPlaylistUrl(link)) return null
+        val image = thumbnails.filter { it.height >= 180 }.minByOrNull { it.height }
+            ?: thumbnails.maxByOrNull { it.height }
+        return SearchCollection(
+            title = name.orEmpty().ifBlank { "Playlist" },
+            url = link,
+            uploader = uploaderName.orEmpty(),
+            thumbnail = image?.url.orEmpty(),
+            itemCount = streamCount,
+            // RDCLAK = playlist kurasi YouTube Music dengan isi tetap, bukan radio Mix.
+            mix = Selection.isMix(link) && Selection.listParam(link)?.startsWith("RDCLAK") != true,
+        )
     }
 
     /**

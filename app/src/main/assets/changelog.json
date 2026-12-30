@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 131,
+  "versionName": "1.1.116",
+  "highlights": [
+   "Hasil pencarian YouTube kini memuat playlist dan Mix; ketuk untuk memilih video yang ingin diunduh.",
+   "Pencarian YouTube Music juga menampilkan playlist di sela daftar lagu.",
+   "Tombol resolusi pindah ke bawah bilah progres, di sebelah kiri tombol jendela kecil."
+  ]
+ },
+ {
   "versionCode": 130,
   "versionName": "1.1.115",
   "highlights": [
