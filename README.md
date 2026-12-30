@@ -81,6 +81,8 @@ Script juga menerima empat variabel signing dari CI; lokasi file lokal dapat dig
 
 ## Status rilis
 
+Rilis **30 Desember 2026 — 1.1.117 (132)**: playlist dan Mix di layar Cari diputar berurutan di pemutar TubeFlow, dan barisnya mendapat menu ⋮ (putar semua, unduh semua video/audio dengan konfirmasi jumlah, pilih video dan format). Tautan tiap video disiapkan saat gilirannya; Mix hanya memuat antrean awal dari YouTube. **Android tests** hijau untuk commit kode `b3e3438`. Build APK rilis dan uji di perangkat belum dijalankan saat commit rilis ini dibuat.
+
 Rilis **30 Desember 2026 — 1.1.116 (131)**: hasil pencarian YouTube/YouTube Music memuat playlist dan Mix, dan tombol resolusi pemutar dipindah ke bawah bilah progres di kiri tombol jendela kecil. CI, build APK rilis, dan uji di perangkat belum dijalankan.
 
 Rilis **30 Desember 2026 — 1.1.115 (130)**: tombol resolusi pemutar video dipindah ke atas bilah progres. CI, build APK rilis, dan uji di perangkat belum dijalankan.

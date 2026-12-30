@@ -1,5 +1,14 @@
 [
  {
+  "versionCode": 132,
+  "versionName": "1.1.117",
+  "highlights": [
+   "Ketuk playlist atau Mix di hasil pencarian untuk memutar semua videonya berurutan; video yang tidak bisa diputar dilewati.",
+   "Playlist dan Mix kini punya menu ⋮: putar semua, unduh semua video atau audio, serta pilih video dan format.",
+   "Antrean pemutar menampilkan seluruh isi playlist, jadi bisa langsung melompat ke video mana pun."
+  ]
+ },
+ {
   "versionCode": 131,
   "versionName": "1.1.116",
   "highlights": [
